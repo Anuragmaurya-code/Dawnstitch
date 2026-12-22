@@ -8,9 +8,9 @@
 
 ## Try the preview
 
-[Download Dawnstitch 0.4.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.4.0-preview/Dawnstitch-0.4.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.4.0-preview)
+[Download Dawnstitch 0.4.1 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.4.1-preview/Dawnstitch-0.4.1-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.4.1-preview)
 
-**Moving from 0.3.2 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
+**Moving from 0.4.0 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
 
 Android 9 or later with a current Android System WebView. This is a development preview. Back up locally before updating or uninstalling. Each automatic build uses a temporary development signing key. A different build may require uninstalling the previous copy first. Uninstalling deletes app data.
 
@@ -20,6 +20,12 @@ Android 9 or later with a current Android System WebView. This is a development 
 4. Open **Plan** to fill a gap, copy tasks to multiple dates, share the day or import a local calendar file.
 5. In **Tasks → Timeline**, use the circle beside an earlier task to complete it. Tap **Completed** under its date to reopen it. Use the date in the header to jump to an older day.
 6. Use **Settings → Export backup** to save a JSON copy. CSV exports are for analysis. Restore uses JSON and replaces current data after confirmation.
+
+### Habit editor
+
+<p align="center"><img src="docs/categories.png" width="40%" alt="Category selector and schedule"> <img src="docs/reminders.png" width="40%" alt="Reminder times and save controls"></p>
+
+Choose a category or type a custom name. Use the arrow beside the field to show or hide suggestions. Pick a reminder time and tap **Add time** for each additional reminder. Saving also includes the last selected time.
 
 ### Analytics
 
@@ -41,13 +47,12 @@ Long-press your home screen and choose **Widgets → Dawnstitch → Scrollable a
 
 ### Check-ins from the launcher
 
-<p align="center"><img src="docs/Agenda300.png" width="44%" alt="Compact daily timeline"> <img src="docs/History160.png" width="44%" alt="Habit history with square cells"></p>
+<p align="center"><img src="docs/History160.png" width="44%" alt="Habit history with square cells"></p>
 <p align="center"><img src="docs/Habits165.png" width="44%" alt="All habits and weekly check-ins"> <img src="docs/Progress110.png" width="44%" alt="Measured progress with step controls"></p>
 
 These Android emulator captures show the full widget panel. Rows share the available height. Long-press and resize to free launcher cells. In very short layouts the widget keeps the check-in control and hides the day strip or chart. Your launcher controls grid sizes and outer margins.
 
 - **All habits** shows scheduled habits. Tap the large circle to check in today or tap one of the seven day tiles to update that date.
-- **Plan timeline** spaces out consecutive blocks. Short widgets show fewer rows per page. Tap a title to cycle pages when the page counter is hidden. Notes have no completion button.
 - **Habit progress** shows a measured goal. Use plus and minus to change today's amount by your chosen step. Day tiles add one step to that day.
 - **Habit card** displays a 21-week activity grid and today's action.
 
@@ -62,7 +67,7 @@ If there is more than one page, tap the page counter. On compact widgets, tap th
 | Tasks | Lists, search, recurrence, overdue items, checklists that complete and reopen the parent |
 | Insights | Calendar, activity grid, journal, current and longest streak, streak history, 7/30/90-day trends, weekday and month summaries |
 | Reminders | Local alerts, alarm sound channel, daily planning, weekly review, timed task lead time and reboot rescheduling |
-| Home screen | Scrollable agenda, All habits, Plan timeline, Habit progress and Habit card. Use the right-hand button to log progress. Tap the page counter to cycle. On a compact card, tap the name to cycle. Habit progress requires a measured goal. |
+| Home screen | Scrollable agenda, All habits, Habit progress and Habit card. Use the right-hand button to log progress. Tap the page counter to cycle. On a compact card, tap the name to cycle. Habit progress requires a measured goal. |
 | Preferences | Midnight, forest, paper and system themes, accent colours, typefaces, first weekday, start tab, haptics, confetti and local audio |
 | Privacy | Device credential gate, app-private storage, offline backups, no Internet permission |
 
