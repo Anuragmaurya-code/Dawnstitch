@@ -20,8 +20,39 @@ def make(kind,name):
  if kind=='measure':fill('emoji','📚')
  tap('continue')
  if kind=='measure':fill('unit','pages');fill('goal','15');fill('step','5')
- if kind=='build':fill('time','07:30');fill('group','Health')
+ if kind=='build':
+  assert page.locator('datalist').count()==0
+  page.click('[data-tag="Personal"]')
+  assert page.input_value('#group')=='Personal'
+  assert page.locator('[data-tag="Personal"]').get_attribute('aria-pressed')=='true'
+  for width in [320,375,390,600]:
+   page.set_viewport_size({'width':width,'height':844})
+   assert page.evaluate('''() => {
+    const r=s=>document.querySelector(s).getBoundingClientRect();
+    return r('#group').bottom<r('#groupChoices').top && r('#groupChoices').bottom<r('#repeat').top &&
+      document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth &&
+      r('.wizard [data-a=previous]').height===r('.wizard [data-a=continue]').height
+   }'''),width
+   if width==390:snap('categories')
+  page.set_viewport_size({'width':390,'height':844})
+  page.click('#toggleGroups')
+  assert page.locator('#groupChoices').is_hidden()
+  page.click('#toggleGroups')
+  fill('group','My category')
+  assert page.locator('[data-tag][aria-pressed=true]').count()==0
+  page.click('[data-tag="Health"]')
+  fill('time','07:30')
  tap('continue')
+ if kind=='build':
+  tap('previous')
+  assert page.input_value('#group')=='Health'
+  tap('continue')
+  fill('extra','08:25')
+  tap('extra')
+  assert page.input_value('#alarms')=='08:25'
+  assert page.evaluate("Math.abs(document.querySelector('#extra').getBoundingClientRect().bottom-document.querySelector('[data-a=extra]').getBoundingClientRect().bottom)<1")
+  snap('reminders')
+  fill('alarms','')
  tap('submit')
 make('build','Morning stretch')
 tap('add');make('measure','Read')

@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.dawnstitch" android:versionCode="6" android:versionName="0.4.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.dawnstitch" android:versionCode="7" android:versionName="0.4.1">
 <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -16,9 +16,6 @@
 <receiver android:name=".Widgets$Habits" android:label="Dawnstitch · All habits" android:exported="false">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
 <meta-data android:name="android.appwidget.provider" android:resource="@xml/habits"/></receiver>
-<receiver android:name=".Widgets$Timeline" android:label="Dawnstitch · Plan timeline" android:exported="false">
-<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-<meta-data android:name="android.appwidget.provider" android:resource="@xml/timeline"/></receiver>
 <receiver android:name=".Widgets$Progress" android:label="Dawnstitch · Habit progress" android:exported="false">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
 <meta-data android:name="android.appwidget.provider" android:resource="@xml/progress"/></receiver>

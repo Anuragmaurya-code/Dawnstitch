@@ -11,11 +11,10 @@ import org.json.*;
 
 public class Widgets extends AppWidgetProvider {
     public static class Habits extends Widgets {}
-    public static class Timeline extends Widgets {}
     public static class Agenda extends Widgets {}
     public static class Progress extends Widgets {}
     public static class History extends Widgets {}
-    static final Class<?>[] TYPES={Habits.class,Timeline.class,Agenda.class,Progress.class,History.class};
+    static final Class<?>[] TYPES={Habits.class,Agenda.class,Progress.class,History.class};
     static void pin(Context c,String type){
         AppWidgetManager mgr=AppWidgetManager.getInstance(c);
         for(Class<?> cls:TYPES)if(cls.getSimpleName().equals(type)){
@@ -85,34 +84,9 @@ public class Widgets extends AppWidgetProvider {
         }
         return b;
     }
-    static Bitmap timelineIcon(int color,boolean checked,String symbol){
-        Bitmap b=Bitmap.createBitmap(80,108,Bitmap.Config.ARGB_8888);
-        Canvas canvas=new Canvas(b);
-        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(checked?color:0xff303137);
-        int y=checked?4:18;
-        canvas.drawRoundRect(4,y,76,108-y,36,36,p);
-        p.setColor(checked?0xff143223:color);
-        p.setTextAlign(Paint.Align.CENTER);
-        p.setTextSize(34);
-        float width=p.measureText(symbol);
-        if(width>56)p.setTextSize(34*56/width);
-        if(symbol.isEmpty()){
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);
-            canvas.drawCircle(40,54,17,p);canvas.drawLine(40,43,40,54,p);canvas.drawLine(40,54,49,59,p);
-        }else canvas.drawText(symbol,40,54-(p.descent()+p.ascent())/2,p);
-        return b;
-    }
     static String displayName(JSONObject x){
         String name=x.optString("name").trim(),icon=x.optString("icon").trim();
         return icon.isEmpty()?name:name.replace(icon,"").trim().isEmpty()?name:name.replace(icon,"").trim();
-    }
-    static String timeRange(JSONObject x){
-        java.time.LocalTime start=java.time.LocalTime.parse(x.optString("time"));
-        int duration=x.optInt("duration");
-        java.time.format.DateTimeFormatter f=java.time.format.DateTimeFormatter.ofPattern("h:mm a",Locale.ENGLISH);
-        if(x.optString("kind").equals("measure"))return f.format(start)+" · "+duration+" min";
-        return f.format(start)+" – "+f.format(start.plusMinutes(duration))+"  ·  "+duration+" min";
     }
     static Bitmap grid(JSONObject x,LocalDate start,int color){
         Bitmap b=Bitmap.createBitmap(420,140,Bitmap.Config.ARGB_8888);
@@ -151,43 +125,33 @@ public class Widgets extends AppWidgetProvider {
         RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
         PendingIntent open=PendingIntent.getActivity(c,0,new Intent(c,Main.class),PendingIntent.FLAG_IMMUTABLE);
         LocalDate day=LocalDate.now();
-        boolean agenda=cls==Timeline.class,progress=cls==Progress.class,history=cls==History.class;
-        v.setTextViewText(R.id.title,agenda?"Plan timeline":progress?"Habit progress":history?"Habit card":"All habits");
+        boolean progress=cls==Progress.class,history=cls==History.class;
+        v.setTextViewText(R.id.title,progress?"Habit progress":history?"Habit card":"All habits");
         v.setOnClickPendingIntent(R.id.title,open);
         v.removeAllViews(R.id.rows);
         JSONObject db=Store.data(c);
         List<JSONObject> list=new ArrayList<>();
         if(!Store.locked(c))for(JSONObject x:Store.items(db)){
             if(!Store.due(x,day))continue;
-            if(agenda?x.optString("time").isEmpty():!Store.habit(x))continue;
+            if(!Store.habit(x))continue;
             if(progress&&!x.optString("kind").equals("measure"))continue;
             list.add(x);
         }
-        if(agenda)list.sort(Comparator.comparing(x->x.optString("time")));
         boolean compact=history||progress||h<155;
-        boolean shortRow=agenda||h<105;
+        boolean shortRow=h<105;
         int count=history||progress?1:Math.max(1,Math.min(7,(h-(compact?10:48))/(shortRow?59:105)));
 
-        if(agenda){
-            // Reserve a full row per entry. Use any spare height for equal gutters.
-            int capacity=Math.max(1,(h-16)/66);
-            compact=list.size()<=capacity || h<180;
-            int available=h-(compact?16:48);
-            count=Math.max(1,Math.min(7,available/66));
-
-
-        }
         if(compact&&(!list.isEmpty()||h<110)){
             v.setViewVisibility(R.id.heading,8);
-            if(!agenda)v.setViewPadding(R.id.panel,3,2,3,2);
-            else if(h<80)v.setViewPadding(R.id.panel,8,0,8,0);
+            v.setViewPadding(R.id.panel,3,2,3,2);
+
         }
         int pages=(list.size()+count-1)/count,page=pages==0?0:Store.prefs(c).getInt("page"+id,0)%pages;
         v.setTextViewText(R.id.next,pages>1?(page+1)+"/"+pages+" ›":day.getDayOfMonth()+" "+day.getMonth().getDisplayName(java.time.format.TextStyle.SHORT,Locale.getDefault()));
         v.setOnClickPendingIntent(R.id.next,pages>1?action(c,cls,id,"",day,1):open);
         if(list.isEmpty()){
             RemoteViews r=new RemoteViews(c.getPackageName(),R.layout.row);
-            r.setTextViewText(R.id.label,Store.locked(c)?"Unlock Dawnstitch":progress?"Add a measured goal":agenda?"Plan a time block":"Add a habit");
+            r.setTextViewText(R.id.label,Store.locked(c)?"Unlock Dawnstitch":progress?"Add a measured goal":"Add a habit");
             r.setTextViewText(R.id.sub,"Open Dawnstitch");
             r.setViewVisibility(R.id.action,8);
             r.setOnClickPendingIntent(R.id.info,open);
@@ -200,37 +164,25 @@ public class Widgets extends AppWidgetProvider {
             String item=x.optString("id"),kind=x.optString("kind"),unit=x.optString("unit");
             int color=Color.parseColor(x.optString("color"));
             boolean measure="measure".equals(kind),note="note".equals(kind),hit=Store.done(x,day);
-            RemoteViews r=new RemoteViews(c.getPackageName(),agenda?R.layout.agenda_row:R.layout.row);
+            RemoteViews r=new RemoteViews(c.getPackageName(),R.layout.row);
             String name=displayName(x);
-            if(agenda){
-
-
-                r.setImageViewBitmap(R.id.rail,timelineIcon(color,hit,x.optString("icon")));
-                r.setContentDescription(R.id.symbol,"Open Dawnstitch");
-                android.text.SpannableString title=new android.text.SpannableString(name);
-                if(hit)title.setSpan(new android.text.style.StrikethroughSpan(),0,title.length(),0);
-                r.setTextViewText(R.id.label,title);
-                r.setTextColor(R.id.label,hit?0xffb7b8bc:0xfff9f9fa);
-                r.setOnClickPendingIntent(R.id.symbol,open);
-            }else{
-                r.setTextViewText(R.id.label,x.optString("icon")+"  "+name);
-                if(compact)r.setInt(R.id.tile,"setBackgroundColor",Color.TRANSPARENT);
-                if(h<125){
-                    int pad=(int)(2*c.getResources().getDisplayMetrics().density);
-                    r.setViewPadding(R.id.tile,3*pad,pad,3*pad,pad);
-                }
+            r.setTextViewText(R.id.label,x.optString("icon")+"  "+name);
+            if(compact)r.setInt(R.id.tile,"setBackgroundColor",Color.TRANSPARENT);
+            if(h<125){
+                int pad=(int)(2*c.getResources().getDisplayMetrics().density);
+                r.setViewPadding(R.id.tile,3*pad,pad,3*pad,pad);
             }
-            String summary=agenda?timeRange(x):streak(x,day,start);
-            if(measure&&!agenda){
+            String summary=streak(x,day,start);
+            if(measure){
                 double total=0;
                 for(int i=0;i<7;i++)total+=Store.value(x,start.plusDays(i));
                 summary=progress?"Week   "+n(Math.round(total*1000)/1000.0)+" "+unit:n(Store.value(x,day))+" / "+n(x.optDouble("goal"))+" "+unit;
             }
             r.setTextViewText(R.id.sub,summary);
-            r.setTextColor(R.id.sub,agenda?0xffbdbdc6:color);
+            r.setTextColor(R.id.sub,color);
             r.setOnClickPendingIntent(R.id.info,open);
             r.setViewVisibility(R.id.action,note?8:0);
-            r.setImageViewBitmap(R.id.button,control(color,hit,agenda&&!measure,measure));
+            r.setImageViewBitmap(R.id.button,control(color,hit,false,measure));
             r.setTextViewText(R.id.increment,measure?"+"+n(x.optDouble("step")):"");
             r.setContentDescription(R.id.action,(measure?"Add to ":hit?"Undo ":"Complete ")+x.optString("name"));
             r.setTextColor(R.id.increment,hit?0xff101010:color);
@@ -243,7 +195,7 @@ public class Widgets extends AppWidgetProvider {
             }
             if(compact&&pages>1){
                 r.setOnClickPendingIntent(R.id.info,action(c,cls,id,"",day,1));
-                if(!agenda)r.setTextViewText(R.id.sub,summary+"   ·   "+(page+1)+"/"+pages+" ›");
+                r.setTextViewText(R.id.sub,summary+"   ·   "+(page+1)+"/"+pages+" ›");
             }
             if(history&&h>=105){
                 r.setViewVisibility(R.id.chart,0);

@@ -187,3 +187,27 @@ body[data-theme=paper] .empty{color:#454645}
  .rail .event>small{width:45px}
  .rail .event .left small{font-size:10px}
 }
+
+/* Keep Android text selection inside editable controls. */
+button,button *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+dialog input,dialog textarea{-webkit-user-select:text;user-select:text}
+dialog{scroll-padding-block:76px 84px}
+dialog .stack>label,dialog .stack>.groupPicker{flex:none}
+dialog .wizard{z-index:4;gap:10px;padding:12px 0;background:var(--bg);box-shadow:0 18px 0 var(--bg)}
+dialog .wizard button{min-height:50px;gap:6px;font-size:15px;padding:10px 15px}
+.wizard svg{width:19px;height:19px;stroke-width:2.5}
+.timePicker{align-items:flex-end;gap:10px}
+.timePicker button{height:46px;min-width:88px;white-space:nowrap}
+.timePicker input{height:46px}
+.groupPicker{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.groupField,.selectBox{position:relative;display:block;min-width:0}
+.groupField input,.selectBox select{padding-inline-end:48px;min-height:48px}
+.selectBox select{appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
+#toggleGroups{position:absolute;inset:0 0 0 auto;width:46px;background:transparent;color:var(--text)}
+#toggleGroups:after,.selectBox:after{content:"";position:absolute;top:50%;right:18px;width:9px;height:9px;border:solid var(--text);border-width:0 2.5px 2.5px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+#toggleGroups[aria-expanded=true]:after{transform:translateY(-20%) rotate(225deg)}
+#groupChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-block:3px 6px}
+#groupChoices button{font-size:14px;line-height:1.25;padding:8px 5px;min-height:44px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;white-space:normal;overflow-wrap:anywhere}
+#groupChoices button[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:transparent;font-weight:700}
+dialog :is(input,select,textarea,button):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:355px){.timePicker{flex-wrap:wrap}.timePicker label{flex-basis:135px}.timePicker button{flex:auto}.wizard button{padding-inline:9px}}

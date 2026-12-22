@@ -195,7 +195,7 @@ function render(){
 
 const field=(id,title,v='',type='text',attrs='')=>`<label>${esc(title)}<input type="${type}" id="${id}" value="${esc(v)}" ${attrs}></label>`;
 const area=(id,title,v='',attrs='')=>`<label>${esc(title)}<textarea rows="3" id="${id}" ${attrs}>${esc(v)}</textarea></label>`;
-const select=(id,title,v,o)=>`<label>${esc(title)}<select id="${id}">${Object.entries(o).map(([k,s])=>`<option value="${esc(k)}" ${String(v)===k?'selected':''}>${esc(s)}</option>`).join('')}</select></label>`;
+const select=(id,title,v,o)=>`<label>${esc(title)}<span class="selectBox"><select id="${id}">${Object.entries(o).map(([k,s])=>`<option value="${esc(k)}" ${String(v)===k?'selected':''}>${esc(s)}</option>`).join('')}</select></span></label>`;
 const toggle=(id,title,on)=>`<label class="toggle"><input type="checkbox" id="${id}" ${on?'checked':''}>${esc(title)}</label>`;
 const val=id=>$('#'+id).value.trim();
 const kinds={build:'Build a habit',quit:'Quit a habit',measure:'Measure a goal',week:'Weekly goal',task:'Task',note:'Note'};
@@ -216,8 +216,15 @@ function editor(x,copy=false){
   ${field('name','Name',x.name,'text','maxlength="160" placeholder="Give it a name"')}
   <div class="row">${field('emoji','Any emoji / icon',x.icon,'text','maxlength="12"')+field('color','Colour',x.color,'color')}</div>
   <small>Use your phone’s emoji keyboard for more icons.</small><div class="scroll">${['🌿','🏃','💧','📚','🎧','🍎','🥗','🧘','🫶','💊','☀️','☕','🌙','🧠','🎨','🏋️','✍️','🎸','💻','💰','🚲','🌱','✨','❤️','🛌','🚭'].map(e=>btn('emoji:'+e,e,'round')).join('')}</div>
-  ${field('group',habit(x)?'Category':'List',x.group,'text','list="groups" placeholder="Type or choose a group"')}
-  <datalist id="groups">${unique(['Health','Study','Personal','Work',...active().map(t=>t.group)]).map(g=>`<option value="${esc(g)}"></option>`).join('')}</datalist>
+  <section class="groupPicker">
+    <label for="group">${habit(x)?'Category':'List'}</label>
+    <div class="groupField"><input id="group" type="text" autocomplete="off" value="${esc(x.group)}" placeholder="Type or choose">
+      <button type="button" id="toggleGroups" aria-controls="groupChoices" aria-label="Show or hide suggestions" aria-expanded="${habit(x)&&!exists}"></button>
+    </div>
+    <div id="groupChoices" ${habit(x)&&!exists?'':'hidden'}>
+      ${unique([x.group,...active().map(t=>t.group),'Personal','Health','Study','Work','Fitness','Finances','Art','Nutrition','Social','Morning','Day','Evening','Other']).map(c=>`<button type="button" data-tag="${esc(c)}">${esc(c)}</button>`).join('')}
+    </div>
+  </section>
   ${m?`<div class="grid">${field('goal','Daily target',x.goal,'number','step="any"')+field('unit','Unit',x.unit,'text','placeholder="e.g. pages"')+field('step','Quick add',x.step,'number','step="any"')}</div>`:w?field('goal','Goal in days per week',x.goal,'number','min="1" max="7"'):''}
   ${select('repeat','Repeat',x.repeat,w?{daily:'Track every day'}:habit(x)?repeats:{once:'Once',...repeats})}
   <div id="days" class="wrap">${range(weekStart(today(),p.first),7).map(d=>toggle('wd'+weekday(d),dow(d),x.days.includes(weekday(d)))).join('')}</div>
@@ -227,13 +234,20 @@ function editor(x,copy=false){
   ${area('details','Details',x.details)}
   <div class="card stack"><h3>Local reminders</h3>
   ${field('alarms','Times (24h, comma separated)',x.alarms.join(', '),'text','placeholder="08:00, 19:30"')}
-  <div class="row">${field('extra','Pick a time','','time')+btn('extra','Add time')}</div>
+  <div class="row timePicker">${field('extra','Pick a time','','time')+btn('extra','Add time')}</div>
   ${field('loud','Additional alarm-sound times',(x.loud||[]).join(', '),'text','placeholder="06:15"')}
   ${toggle('alarm','Use alarm sound for all alerts',x.alarm)}
   <small>Reminders follow the schedule. Completed days are quiet.</small></div>
   ${exists?'<small>Schedule and target changes also affect past statistics.</small>':''}
   ${btn('submit',t('save'),'hot wide')}
   ${exists?`<div class="wrap">${btn('duplicate:'+x.id,'Duplicate')+btn('archive:'+x.id,x.archived?'Restore':'Archive')+btn('delete:'+x.id,'Delete','danger')}</div>`:''}`);
+  const choices=$('#groupChoices'),arrow=$('#toggleGroups'),input=$('#group');
+  const expand=open=>{choices.hidden=!open;arrow.setAttribute('aria-expanded',String(open))};
+  const highlight=()=>choices.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.tag===input.value.trim())));
+  arrow.onclick=()=>expand(choices.hidden);
+  input.oninput=highlight;
+  choices.querySelectorAll('button').forEach(el=>el.onclick=()=>{input.value=el.dataset.tag;highlight()});
+  highlight();
   const adjust=()=>{$('#days').hidden=val('repeat')!=='custom';$('#end').parentElement.hidden=val('repeat')==='once'};
   $('#repeat').onchange=adjust;adjust();
   if(habit(x)&&!exists){
@@ -242,7 +256,7 @@ function editor(x,copy=false){
     const reminders=blocks.findIndex(el=>el.contains($('#alarms')));
     const submit=$('[data-a=submit]');
     const stages=[blocks.slice(0,start),blocks.slice(start,reminders),blocks.slice(reminders,-1)];
-    host.innerHTML=`<div class="steps"></div><h2 id="stepLabel"></h2><section class="stack"></section><section class="stack"></section><section class="stack"></section><div class="row wizard">${btn('previous','Back')}${btn('continue','Continue','hot')}</div>`;
+    host.innerHTML=`<div class="steps"></div><h2 id="stepLabel"></h2><section class="stack"></section><section class="stack"></section><section class="stack"></section><div class="row wizard">${btn('previous',svg('left')+'Back')}${btn('continue','Continue'+svg('right'),'hot')}</div>`;
     const pages=[...host.querySelectorAll('section')];
     stages.forEach((nodes,i)=>pages[i].append(...nodes));
     pages[0].insertAdjacentHTML('afterbegin','<div class="preview"></div>');
@@ -251,12 +265,11 @@ function editor(x,copy=false){
     sheet.querySelectorAll('[data-a^="emoji:"]').forEach(el=>el.onclick=()=>{$("#emoji").value=el.textContent;sample()});
     pages[0].insertAdjacentHTML('beforeend',`<div class="samples">${['#fa7778','#ff995e','#70adff','#aa95ff','#d28bff','#7fdaa5','#65ced0','#ff9879'].map(c=>`<button type="button" aria-label="${c}" style="--color:${c}" data-paint="${c}"></button>`).join('')}</div>`);
     sheet.querySelectorAll('[data-paint]').forEach(el=>el.onclick=()=>{$('#color').value=el.dataset.paint;sample()});sample();
-    pages[1].children[0].insertAdjacentHTML('afterend',`<div class="wrap">${['Art','Finances','Fitness','Health','Nutrition','Social','Study','Work','Morning','Day','Evening','Other'].map(c=>`<button class="ghost chip" data-tag="${c}">${c}</button>`).join('')}</div>`);
-    sheet.querySelectorAll('[data-tag]').forEach(el=>el.onclick=()=>{$('#group').value=el.dataset.tag});
     host.querySelector('.wizard').append(submit);submit.classList.remove('wide');
     let stage=0;
     function show(i){
       stage=i;
+      document.activeElement?.blur();
       $('#stepLabel').textContent=['Name your habit','How do you track it?','Set daily reminders'][i];
       host.querySelector('.steps').innerHTML=pages.map((_,j)=>`<i class="${j<=i?'past':''}"></i>`).join('');
       pages.forEach((el,j)=>el.hidden=i!==j);
@@ -300,7 +313,7 @@ function editor(x,copy=false){
   };
 }
 function times(id){
-  const a=unique(val(id).split(/[,\s]+/));
+  const a=unique([...val(id).split(/[,\s]+/),id==='alarms'?val('extra'):'']);
   if(!a.every(validTime))throw Error('Use 24-hour times like 08:30, 21:00');
   return a.sort();
 }
@@ -397,7 +410,7 @@ function settings(){
   ${btn('archiveList','Archived items · '+db.items.filter(x=>x.archived).length)}
   ${btn('export','Export backup (.json)')+btn('restore','Restore backup')+btn('csv','Export activity (.csv)')}
   <small>Exports are unencrypted. Keep them private. Uninstalling clears local data. Custom audio and lock settings stay on this phone.</small>
-  <h3>About Dawnstitch</h3><small>Android preview 0.4.0 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
+  <h3>About Dawnstitch</h3><small>Android preview 0.4.1 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
   ${btn('intro','Quick tour')+btn('repo','Source, releases & feedback')}`);
 }
 function intro(){
@@ -497,7 +510,10 @@ function act(a,b,k,j,e){
     case 'edit':return editor(x);
     case 'accent':$('#accent').value=b;return;
     case 'emoji':$('#emoji').value=b;return;
-    case 'extra':if(val('extra'))$('#alarms').value=[val('alarms'),val('extra')].filter(Boolean).join(', ');return;
+    case 'extra':
+      if(!val('extra'))return toast('Pick a time first');
+      $('#alarms').value=unique([...val('alarms').split(/[,\s]+/),val('extra')]).sort().join(', ');
+      $('#extra').value='';return;
     case 'duplicate':return editor({...x,name:x.name+' copy',start:day,end:'',id:uid(),logs:{},archived:false},true);
     case 'archive':x.archived=!x.archived;if(save())closeSheet();break;
     case 'manage':return modal('Manage routines',habits().map(y=>`<div class="row">${btn('edit:'+y.id,esc(y.icon+' '+y.name),'grow left')+btn('up:'+y.id,'↑','round','Move up')+btn('down:'+y.id,'↓','round','Move down')}</div>`).join('')||'No active habits');
@@ -546,7 +562,7 @@ function act(a,b,k,j,e){
     case 'export':case 'csv':return exportData(a==='csv');
     case 'restore':case 'ics':return openFile(a);
     case 'sound':case 'exact':case 'notify':case 'repo':case 'lock':return bridge?.device(a);
-    case 'widgets':return modal('Home screen widgets','<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Swipe up on Agenda for 30 days of plans. Tap + to add a task, or the date to open Plan.</p>'+['Agenda','Timeline','Habits','Progress','History'].map(n=>btn('pin:'+n,'Add '+({Agenda:'scrollable agenda',Timeline:'plan timeline'}[n]||n))).join(''));
+    case 'widgets':return modal('Home screen widgets','<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Swipe up on Agenda for 30 days of plans. Tap + to add a task, or the date to open Plan.</p>'+['Agenda','Habits','Progress','History'].map(n=>btn('pin:'+n,'Add '+({Agenda:'scrollable agenda'}[n]||n))).join(''));
     case 'pin':return bridge?.device(b);
     case 'intro':return intro();
     case 'begin':case 'later':p.seen=true;if(save()){closeSheet();if(a==='begin')choose()}return;

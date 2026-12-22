@@ -107,7 +107,6 @@ public final class WidgetChecks extends Instrumentation {
             inflate(Widgets.Habits.class,110);
             if(!"📚  Study".contentEquals(((TextView)root.findViewById(R.id.label)).getText()))throw new AssertionError("Repeated icon");
             inflate(Widgets.Habits.class,320);
-            inflate(Widgets.Timeline.class,280);
             click(root.findViewById(R.id.action),0,today,0);
             inflate(Widgets.Progress.class,110);
             click(root.findViewById(R.id.action),1,today,2);
@@ -116,26 +115,6 @@ public final class WidgetChecks extends Instrumentation {
             inflate(Widgets.History.class,160);
             if(((ImageView)root.findViewById(R.id.chart)).getDrawable()==null)throw new AssertionError("Missing history");
             click(root.findViewById(R.id.action),0,today,1);
-            JSONArray four=new JSONArray();
-            for(int i=0;i<4;i++)four.put(item(new String[]{"Breakfast","Walk","Study","Review"}[i],"build")
-                .put("icon",new String[]{"🍳","👟","📚","📝"}[i]).put("time",new String[]{"09:00","09:30","10:00","10:30"}[i]));
-            Store.write(c,data.put("items",four).toString());
-            inflate(Widgets.Timeline.class,300);
-            LinearLayout rows=root.findViewById(R.id.rows);
-            float dp=c.getResources().getDisplayMetrics().density;
-            if(rows.getChildCount()!=4)throw new AssertionError("Missing consecutive rows");
-            int end=0;
-            for(int i=0;i<4;i++){
-                View row=rows.getChildAt(i), icon=row.findViewById(R.id.rail);
-                android.graphics.Rect bounds=new android.graphics.Rect();
-                icon.getDrawingRect(bounds);
-                rows.offsetDescendantRectToMyCoords(icon,bounds);
-                if((i>0&&bounds.top-end<10*dp)||row.getBottom()>rows.getHeight())throw new AssertionError("Crowded or clipped timeline");
-                end=bounds.bottom;
-            }
-            click(rows.getChildAt(3).findViewById(R.id.action),3,today,1);
-            inflate(Widgets.Timeline.class,155);
-            if(((LinearLayout)root.findViewById(R.id.rows)).getChildCount()!=2)throw new AssertionError("Compact agenda should page");
             JSONObject daily=item("Stretch","build");
             for(int offset:new int[]{12,3,1,0})daily.getJSONObject("logs").put(today.minusDays(offset).toString(),new JSONObject().put("v",1));
             Store.write(c,data.put("items",new JSONArray().put(daily)).toString());
@@ -145,8 +124,7 @@ public final class WidgetChecks extends Instrumentation {
                 if(!"Streak  2 days".equals(label))throw new AssertionError("Wrong backfill streak: "+label);
                 inflate(type,64);
             }
-            inflate(Widgets.Timeline.class,64);
-            inflate(Widgets.Timeline.class,320);
+            if(Widgets.TYPES.length!=4)throw new AssertionError("Unexpected widget count");
             checkFeed();
             result.putString("stream","WIDGET_CHECKS_PASSED");
         }catch(Throwable error){
