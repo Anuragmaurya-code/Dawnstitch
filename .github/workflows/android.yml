@@ -10,26 +10,42 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - run: node --test tests/*.test.js
-      - run: if test -f app/src/main/java/org/dawnstitch/Main.java; then bash build.sh; fi
-      - uses: actions/upload-artifact@v4
+      - run: bash build.sh
+      - uses: actions/upload-artifact@v6
         with:
           name: Dawnstitch-preview
           path: out/Dawnstitch.apk
   interface:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: python -m pip install playwright==1.51.0
       - run: python tests/ui.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: Phone-screens
           path: screens/*.png
+  emulator:
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: Dawnstitch-preview
+      - name: Start Android and check app
+        run: bash tests/android.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Android-screens
+          path: screens/
