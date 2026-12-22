@@ -11,6 +11,7 @@ const habit = x => !['note','task'].includes(x.kind);
 const log = (x,k) => x.logs[k] || {};
 const value = (x,k) => log(x,k).v || 0;
 function due(x,k){
+  if(habit(x)&&value(x,k)>0)return true;
   if(k<x.start || (x.end && k>x.end)) return false;
   switch(x.repeat){
     case 'once':return k===x.start;
@@ -42,8 +43,11 @@ function stats(x,end,first=1){
     if(hit){if(!run)start=k;last=k;run++}
     else if(!pending){if(run)runs.push({start,last,run});run=0}
   }
-  const until=x.end&&x.end<end?x.end:end;
-  for(let k=x.start;k<=until;k=add(k,1)){
+  const recorded=Object.keys(x.logs).filter(k=>value(x,k)>0&&k<=end).sort();
+  const since=recorded.length&&recorded[0]<x.start?recorded[0]:x.start;
+  const limit=x.end&&x.end<end?x.end:end;
+  const until=recorded.length&&recorded.at(-1)>limit?recorded.at(-1):limit;
+  for(let k=since;k<=until;k=add(k,1)){
     if(!due(x,k)||log(x,k).skip)continue;
     const hit=done(x,k),month=k.slice(0,7),pair=days[weekday(k)];
     total++;hits+=+hit;amount+=value(x,k);pair[0]+=+hit;pair[1]++;
@@ -51,7 +55,7 @@ function stats(x,end,first=1){
     if(x.kind!=='week')summarize(k,hit,k===end);
   }
   if(x.kind==='week'){
-    for(let k=weekStart(x.start,first);k<=until;k=add(k,7)){
+    for(let k=weekStart(since,first);k<=until;k=add(k,7)){
       const eligible=range(k,7).filter(d=>d<=until&&due(x,d)&&!log(x,d).skip);
       if(eligible.length)summarize(k,eligible.filter(d=>done(x,d)).length>=x.goal,add(k,6)>=end);
     }

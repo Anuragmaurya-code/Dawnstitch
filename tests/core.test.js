@@ -49,3 +49,15 @@ test('missed weekdays do not penalize weekends off',()=>{
   assert.equal(stats(x,'2026-12-28').current,5);
   assert.equal(stats(x,'2026-12-29').current,0);
 });
+test('backfill before creation preserves recurrence and supports undo',()=>{
+  const x=base(),y=add(x.start,-1);
+  change(x,y,1);change(x,x.start,1);
+  assert.equal(stats(x,x.start).current,2);assert.equal(stats(x,x.start).hits,2);
+  assert(!due(x,add(y,-1)));change(x,y,0);
+  assert.equal(stats(x,x.start).current,1);assert(!due(x,y));
+});
+test('earlier recurring task does not affect today',()=>{
+  const x={...base(),kind:'task',steps:['one','two']},k=add(x.start,2);
+  change(x,k,1);assert(done(x,k));assert(!done(x,add(k,1)));
+  checkStep(x,k,'two');assert(!done(x,k));
+});
