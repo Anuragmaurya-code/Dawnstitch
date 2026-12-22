@@ -80,7 +80,7 @@ function validate(db){
     assert(validDate(x.start)&&(!x.end||validDate(x.end)&&x.end>=x.start)&&(!x.time||validTime(x.time)));
     assert(Number.isFinite(x.duration)&&x.duration>0&&x.duration<=1440&&Number.isFinite(x.goal)&&x.goal>0&&Number.isFinite(x.step)&&x.step>0);
     assert(strings([x.name,x.icon,x.unit,x.group,x.color,x.details,x.time,x.end])&&/^#[0-9a-f]{6}$/i.test(x.color));
-    assert(strings(x.alarms)&&x.alarms.every(validTime)&&strings(x.steps)&&Array.isArray(x.days)&&x.days.every(d=>Number.isInteger(d)&&d>=0&&d<=6));
+    assert((x.loud===undefined||(strings(x.loud)&&x.loud.every(validTime)))&&strings(x.alarms)&&x.alarms.every(validTime)&&strings(x.steps)&&Array.isArray(x.days)&&x.days.every(d=>Number.isInteger(d)&&d>=0&&d<=6));
     assert(plain(x.logs));
     for(const [k,l] of Object.entries(x.logs)){
       assert(validDate(k)&&plain(l)&&(l.v===undefined||Number.isFinite(l.v)&&l.v>=0)&&(!l.checks||strings(l.checks))&&(!l.n||typeof l.n==='string'));

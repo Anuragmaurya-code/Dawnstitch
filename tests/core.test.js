@@ -34,3 +34,18 @@ test('subtasks complete and reopen independently on each date',()=>{
   assert(!done(x,'2026-12-22'));
 });
 test('reject unknown backup format',()=>assert.throws(()=>validate({version:2,items:[]})));
+test('custom weekdays with a stop date',()=>{
+  const x={...base(),repeat:'custom',days:[1,3],end:'2026-12-24'};
+  assert(due(x,x.start));assert(!due(x,'2026-12-22'));assert(!due(x,'2026-12-28'));
+});
+test('fractional quantities do not drift across increments',()=>{
+  const x={...base(),kind:'measure'};
+  for(let i=0;i<10;i++)change(x,x.start,(x.logs[x.start]?.v||0)+.1);
+  assert.equal(x.logs[x.start].v,1);
+});
+test('missed weekdays do not penalize weekends off',()=>{
+  const x={...base(),repeat:'custom',days:[1,2,3,4,5]};
+  for(let i=0;i<5;i++)change(x,add(x.start,i),1);
+  assert.equal(stats(x,'2026-12-28').current,5);
+  assert.equal(stats(x,'2026-12-29').current,0);
+});

@@ -140,6 +140,11 @@ public final class Main extends Activity {
             }
             safely(()->Store.refresh(Main.this));return true;
         }
+        @JavascriptInterface public String status(){
+            boolean exact=Build.VERSION.SDK_INT<31||getSystemService(AlarmManager.class).canScheduleExactAlarms();
+            return "Notifications "+(getSystemService(NotificationManager.class).areNotificationsEnabled()?"on":"off")
+                +" · "+(exact?"Precise scheduling enabled":"Approximate scheduling");
+        }
         @JavascriptInterface public void leave(){safely(()->moveTaskToBack(true));}
         @JavascriptInterface public boolean locked(){return Store.locked(Main.this);}
         @JavascriptInterface public void device(String a){safely(()->deviceAction(a));}

@@ -36,7 +36,7 @@ const hm=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
 const unique=a=>[...new Set(a.filter(Boolean))];
 function toast(msg){
   const el=$('#toast');(sheet.open?sheet:document.body).append(el);el.textContent=msg;
-  clearTimeout(toastId);toastId=setTimeout(()=>el.textContent='',2700);
+  clearTimeout(toastId);toastId=setTimeout(()=>el.textContent='',1600);
 }
 function closeSheet(){document.body.append($('#toast'));sheet.close();sheet.innerHTML=''}
 function modal(title,html){
@@ -78,7 +78,7 @@ function horizon(hit,count){
   <strong>${hit}<span> / ${count}</span></strong><p>${!count?'A little room to grow':hit===count?'All done for the day':hit?'Habits completed':'Habits to check in'}</p></section>`;
 }
 function week(){
-  return `<div class="between">${icon('prev','left','Previous week')}${btn('today',day===today()?fmt(day,{weekday:'long',month:'short',day:'numeric'}):'Back to '+t('today'),'bare')}${icon('next','right','Next week')}</div>
+  return `<div class="between">${icon('prev','left','Previous week')}${btn('today',day===today()?fmt(day,{weekday:'long',month:'short',day:'numeric'}):fmt(day,{year:'numeric',month:'short',day:'numeric'}),'bare')}${icon('next','right','Next week')}</div>
   <div class="week">${range(weekStart(day,p.first),7).map(k=>btn('day:'+k,`<span>${dow(k)}</span>${+k.slice(-2)}`,k===day?'selected':k===today()?'today':'',fmt(k))).join('')}</div>`;
 }
 function tabs(a,items,current){return `<div class="tabs">${items.map(i=>btn(a+':'+i,i,i===current?'active':'')).join('')}</div>`}
@@ -93,13 +93,13 @@ function heat(x,k){
 function card(x,k,compact=false){
   const l=log(x,k),v=value(x,k),complete=done(x,k),h=habit(x),m=x.kind==='measure',w=x.kind==='week';
   const streak=h&&!compact?stats(x,today(),p.first).current:0;
-  const info=[x.group,w?weekly(x,k,p.first)+' / '+x.goal+' days':m?v+' / '+x.goal+' '+x.unit:x.kind==='quit'?'Stayed clear':x.kind==='note'?'Note':'',streak?streak+(w?' wk':' day')+' streak':'',l.skip?'Rest day':'',l.n?'Journal entry':'',!compact&&x.time?x.time:''].filter(Boolean).join(' · ');
+  const info=[x.group,x.kind==='task'&&x.steps.length?(l.checks?.length||0)+' / '+x.steps.length+' steps':'',w?weekly(x,k,p.first)+' / '+x.goal+' days':m?v+' / '+x.goal+' '+x.unit:x.kind==='quit'?(complete?'Stayed clear':'Avoid today'):x.kind==='note'?'Note':'',streak?streak+(w?' wk':' day')+' streak':'',l.skip?'Rest day':'',l.n?'Journal entry':'',!compact&&x.time?x.time:''].filter(Boolean).join(' · ');
   return `<section class="card stack" style="--c:${x.color}">
   <div class="row">${btn((h?'detail:':'edit:')+x.id+':'+k,`<span class="badge">${esc(x.icon)}</span><span class="grow"><h3>${esc(x.name)}</h3><small>${esc(info)}</small></span>`,'bare grow left')}
   ${x.kind==='note'?'':m?btn('amount:'+x.id+':'+k,svg('edit'),'round','Set amount'):''}
   ${x.kind==='note'?icon('edit:'+x.id,'edit','Edit note'):btn('tick:'+x.id+':'+k,m?svg('plus'):svg('check'),'tick '+(complete?'filled':''),m?'Add '+x.step:complete?'Undo '+x.name:'Complete '+x.name)}</div>
   ${m||w?`<div class="track"><i style="width:${Math.min(100,pct(w?weekly(x,k,p.first):v,x.goal))}%"></i></div>`:''}
-  ${!compact&&h?(mode==='History'?btn('detail:'+x.id+':'+k,heat(x,k),'bare wide heatlink','Open history'):`<div class="week">${range(weekStart(k,p.first),7).map(d=>btn('quick:'+x.id+':'+d,`<span>${dow(d).slice(0,2)}</span>${done(x,d)?'✓':log(x,d).skip?'–':value(x,d)||'·'}`,(done(x,d)?'filled ':'')+(d===k?'today':''),fmt(d))).join('')}</div>`):''}
+  ${!compact&&h?(mode==='History'?btn('detail:'+x.id+':'+k,heat(x,k),'bare wide heatlink','Open history'):`<div class="week">${range(weekStart(k,p.first),7).map(d=>btn('quick:'+x.id+':'+d,`<span>${dow(d).slice(0,2)}</span>${done(x,d)?'✓':log(x,d).skip?'–':value(x,d)||'·'}`,(done(x,d)?'filled ':'')+(d===k?'today ':'')+(!due(x,d)||d>today()?'unavailable':''),fmt(d))).join('')}</div>`):''}
   ${x.details&&!h?`<p class="muted">${esc(x.details)}</p>`:''}
   ${x.steps.map((s,i)=>btn('step:'+x.id+':'+k+':'+i,((l.checks||[]).includes(s)?'☑ ':'☐ ')+esc(s),'left')).join('')}
   </section>`;
@@ -113,17 +113,21 @@ function home(){
     (shown.map(x=>card(x,day)).join('')||empty(all.length?'Nothing in this view.':'Start with one habit you can repeat.', 'new:'+(mode==='Weekly'?'week':mode==='Measure'?'measure':'build'),'+ New habit'));
 }
 function plan(){
-  const list=active().filter(x=>due(x,day)&&(x.time||!habit(x))).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
-  let last=420;
-  const gap=(from,to)=>btn('slot:'+hm(from).replace(':','-')+':'+(to-from),'+  '+hm(from)+' – '+hm(to)+'  ·  '+(to-from)+' min free','ghost wide');
+  const list=active().filter(x=>due(x,day)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+  let last=420,occupied=0;
+  const now=new Date(),current=now.getHours()*60+now.getMinutes();
+  let nowLine=day===today()?`<div class="todayLine">Now · ${hm(current)}</div>`:'';
+  const gap=(from,to)=>btn('slot:'+hm(from).replace(':','-')+':'+(to-from),'+  '+hm(from)+' – '+hm(to)+'  ·  '+Math.floor((to-from)/60)+'h '+((to-from)%60)+'m free','ghost wide');
   let html=`<h1>Day plan</h1>${week()}<div class="wrap">${btn('copy',svg('copy')+' Copy day','chip')+btn('ics','Import .ics','chip')+btn('share','Share plan','chip')}</div>`;
   for(const x of list){
     if(!x.time)continue;
     const start=mins(x.time),end=start+x.duration;
+    if(current<start){html+=nowLine;nowLine=''}
     if(start>last)html+=gap(last,start);
-    html+=`<div class="slot stack" style="--c:${x.color}"><span class="time">${x.time} – ${hm(end)} ${end>=1440?'(+1 day)':''} ${start<last&&last>420?' · Overlap':''}</span>${card(x,day,true)}</div>`;
-    last=Math.max(last,end);
+    html+=`<div class="slot stack" style="--c:${x.color}"><span class="time">${x.time} – ${hm(end)} ${end>=1440?'(+1 day)':''} ${start<occupied?' · Overlap':''}${day===today()&&start<=current&&current<end?' · In progress':''}</span>${card(x,day,true)}</div>`;
+    last=Math.max(last,end);occupied=Math.max(occupied,end);
   }
+  html+=nowLine;
   if(last<1320)html+=gap(last,1320);
   return html+`<h3>Any time</h3>`+list.filter(x=>!x.time).map(x=>card(x,day,true)).join('')+btn('new:task','+ Add task');
 }
@@ -168,7 +172,7 @@ function choose(){
   modal('Add to your day',Object.entries(kinds).map(([kind,name])=>btn('new:'+kind,`<span class="badge">${symbols[kind]}</span><span class="grow">${name}<small>${titles[kind]}</small></span>${svg('right')}`,'card left')).join(''));
 }
 function newItem(kind,start=day){
-  return {id:uid(),kind,start,name:'',group:'',icon:symbols[kind],color:colors[Object.keys(kinds).indexOf(kind)],time:'',duration:30,details:'',repeat:habit({kind})?'daily':'once',days:[1,2,3,4,5],end:'',alarms:[],alarm:false,steps:[],logs:{},step:1,unit:'',goal:kind==='week'?3:kind==='measure'?8:1};
+  return {id:uid(),kind,start,name:'',group:'',icon:symbols[kind],color:colors[Object.keys(kinds).indexOf(kind)],time:'',duration:30,details:'',repeat:habit({kind})?'daily':'once',days:[1,2,3,4,5],end:'',alarms:[],loud:[],alarm:false,steps:[],logs:{},step:1,unit:'',goal:kind==='week'?3:kind==='measure'?8:1};
 }
 function editor(x,copy=false){
   const exists=byId(x.id)&&!copy,m=x.kind==='measure',w=x.kind==='week',task=x.kind==='task';
@@ -176,8 +180,8 @@ function editor(x,copy=false){
   modal(exists?'Edit '+(habit(x)?'habit':x.kind):kinds[x.kind],
   `<p class="muted">${titles[x.kind]}</p>
   ${field('name','Name',x.name,'text','maxlength="160" placeholder="Give it a name"')}
-  <div class="row">${field('emoji','Icon or emoji',x.icon,'text','maxlength="12"')+field('color','Colour',x.color,'color')}</div>
-  <div class="scroll">${['🌿','🏃','💧','📚','🎧','🍎','🥗','🧘','🫶','💊','☀️','☕','🌙','🧠','🎨','🏋️','✍️','🎸','💻','💰','🚲','🌱','✨','❤️','🛌','🚭'].map(e=>btn('emoji:'+e,e,'round')).join('')}</div>
+  <div class="row">${field('emoji','Any emoji / icon',x.icon,'text','maxlength="12"')+field('color','Colour',x.color,'color')}</div>
+  <small>Use your phone’s emoji keyboard for more icons.</small><div class="scroll">${['🌿','🏃','💧','📚','🎧','🍎','🥗','🧘','🫶','💊','☀️','☕','🌙','🧠','🎨','🏋️','✍️','🎸','💻','💰','🚲','🌱','✨','❤️','🛌','🚭'].map(e=>btn('emoji:'+e,e,'round')).join('')}</div>
   ${field('group',habit(x)?'Category':'List',x.group,'text','list="groups" placeholder="Type or choose a group"')}
   <datalist id="groups">${unique(['Health','Study','Personal','Work',...active().map(t=>t.group)]).map(g=>`<option value="${esc(g)}"></option>`).join('')}</datalist>
   ${m?`<div class="grid">${field('goal','Daily target',x.goal,'number','step="any"')+field('unit','Unit',x.unit,'text','placeholder="e.g. pages"')+field('step','Quick add',x.step,'number','step="any"')}</div>`:w?field('goal','Goal in days per week',x.goal,'number','min="1" max="7"'):''}
@@ -190,7 +194,8 @@ function editor(x,copy=false){
   <div class="card stack"><h3>Local reminders</h3>
   ${field('alarms','Times (24h, comma separated)',x.alarms.join(', '),'text','placeholder="08:00, 19:30"')}
   <div class="row">${field('extra','Pick a time','','time')+btn('extra','Add time')}</div>
-  ${toggle('alarm','Use alarm sound',x.alarm)}
+  ${field('loud','Additional alarm-sound times',(x.loud||[]).join(', '),'text','placeholder="06:15"')}
+  ${toggle('alarm','Use alarm sound for all alerts',x.alarm)}
   <small>Reminders follow the schedule. Completed days are quiet.</small></div>
   ${exists?'<small>Schedule and target changes also affect past statistics.</small>':''}
   ${btn('submit',t('save'),'hot wide')}
@@ -199,7 +204,7 @@ function editor(x,copy=false){
   $('#repeat').onchange=adjust;adjust();
   $('[data-a=submit]').onclick=()=>{
     try{
-      const y={...x,name:val('name'),icon:val('emoji')||symbols[x.kind],color:val('color'),group:val('group'),start:val('start'),end:val('repeat')==='once'?'':val('end'),time:val('time'),duration:+val('duration'),repeat:val('repeat'),details:val('details'),alarms:times('alarms'),alarm:$('#alarm').checked,days:[0,1,2,3,4,5,6].filter(d=>$('#wd'+d).checked)};
+      const y={...x,name:val('name'),icon:val('emoji')||symbols[x.kind],color:val('color'),group:val('group'),start:val('start'),end:val('repeat')==='once'?'':val('end'),time:val('time'),duration:+val('duration'),repeat:val('repeat'),details:val('details'),alarms:times('alarms'),loud:times('loud'),alarm:$('#alarm').checked,days:[0,1,2,3,4,5,6].filter(d=>$('#wd'+d).checked)};
       if(!y.name)throw Error('Give this a name');
       if(!validDate(y.start)||y.end&&(!validDate(y.end)||y.end<y.start))throw Error('Check the start and end dates');
       if(y.repeat==='custom'&&!y.days.length)throw Error('Choose at least one weekday');
@@ -219,7 +224,7 @@ function editor(x,copy=false){
         closeSheet();group='';search='';taskMode=y.kind==='note'?'All':'Open';
         if(!exists){day=y.start;if(tab!=='plan')tab=habit(y)?'habits':'tasks';mode='All'}
         render();toast(exists?'Changes saved':'Added to '+fmt(y.start));
-        if(y.alarms.length||task&&y.time&&p.timed)bridge?.notifications();
+        if(y.alarms.length||y.loud.length||task&&y.time&&p.timed)bridge?.notifications();
       }
     }catch(e){toast(e.message)}
   };
@@ -263,12 +268,15 @@ function insights(){
   });
   const wd=range(weekStart(today(),p.first),7),scores=wd.map(k=>pct(...s.days[weekday(k)]));
   const months=Object.keys(s.history).slice(-12),counts=months.map(k=>s.history[k]);
+  const completed=ks.filter(d=>eligible(d)&&done(x,d)).length,scheduled=ks.filter(eligible).length;
+  const previous=ks.map(d=>add(d,-period)).filter(eligible),diff=pct(completed,scheduled)-pct(previous.filter(d=>done(x,d)).length,previous.length);
   return `<h1>${t('insights')}</h1>${select('focus','Habit',x.id,Object.fromEntries(a.map(y=>[y.id,y.icon+' '+y.name])))}
   <div class="grid trio">${[s.current,s.best,s.hits].map((v,i)=>`<div class="card"><div class="metric">${v}</div><small>${['Current','Best','Check-ins'][i]}</small></div>`).join('')}</div>
   <div class="card stack" style="--c:${x.color}"><h3>${w?'Streaks in weeks':'Streaks in scheduled days'}</h3>
   ${heat(x,today())}<small>18 weeks · ${s.hits} of ${s.total} scheduled days checked in${x.kind==='measure'?' · '+num(s.amount)+' '+esc(x.unit):''}</small>
   ${btn('detail:'+x.id+':'+today(),'Open calendar and journal')}</div>
   <div class="card stack"><h3>Completion trend</h3>${tabs('period',['7d','30d','90d'],period+'d')}
+  <div class="pulse">${completed} of ${scheduled} scheduled days in the last ${period} days${previous.length&&scheduled?' · '+(diff>0?'+':'')+diff+' percentage points vs. prior period':''}</div>
   <small>Rolling seven-day rate · ${rates.at(-1)}% now</small>
   <svg viewBox="0 0 300 100" style="width:100%;height:100px" preserveAspectRatio="none"><path d="M0 5H300M0 50H300M0 95H300" stroke="var(--line)"/><polyline points="${rates.map((v,i)=>i*300/(period-1)+','+(95-v*.9)).join(' ')}" fill="none" stroke="${x.color}" stroke-width="3"/></svg>
   <div class="between"><small>${fmt(ks[0])}</small><small>${fmt(today())}</small></div></div>
@@ -286,6 +294,7 @@ function settings(){
   ${select('first','Week begins',p.first,{0:'Sunday',1:'Monday',6:'Saturday'})}
   ${select('home','Open on',p.home,{habits:'Habits',plan:'Plan',tasks:'Tasks',insights:'Insights'})}
   ${field('accent','Accent',p.accent,'color')}</div>
+  <div class="scroll">${['#ffb481','#ffc1b2','#ffc265','#f6d777','#d5eb90','#b0efa3','#82debf','#83dbea','#94c4ff','#b8adff','#d7abf8','#efaddc','#ff96ad','#f4ebe2'].map(s=>btn('accent:'+s,`<span style="display:block;border-radius:50%;background:${s};width:26px;height:26px"></span>`,'round','Accent '+s)).join('')}</div>
   <h3>Finish a habit</h3>${toggle('confetti','Celebration',p.confetti)+toggle('vibrate','Haptics',p.vibrate)}
   ${select('sound','Check-in sound',p.sound,{none:'Silent',soft:'Soft',bright:'Bright',custom:'My audio file'})}
   ${btn('sound','Choose audio file')}
@@ -294,11 +303,12 @@ function settings(){
   ${toggle('timed','Remind me about timed tasks',p.timed)}
   ${field('lead','Minutes before task',p.lead,'number')}
   ${btn('prefs',t('save')+' settings','hot')}
-  <h3>Device</h3><small>Save your preferences before opening device settings. Battery restrictions may delay alerts.</small>
+  <h3>Device</h3>${bridge?`<small>${esc(bridge.status())}</small>`:''}<small>Save your preferences before opening device settings. Battery restrictions may delay alerts.</small>
   ${btn('notify','Notification channels & sounds')+btn('exact','Alarm timing permissions')+btn('widgets','Home screen widgets')}
   <h3>Privacy and data</h3>
   ${btn('lock',locked?'Disable device lock':'Require device unlock')}
   <small>Uses the phone’s PIN, password or biometrics. While locked, widgets and reminders hide activity details.</small>
+  ${btn('manage','Manage and reorder habits')}
   ${btn('archiveList','Archived items · '+db.items.filter(x=>x.archived).length)}
   ${btn('export','Export backup (.json)')+btn('restore','Restore backup')+btn('csv','Export activity (.csv)')}
   <small>Exports are unencrypted. Keep them private. Uninstalling clears local data. Custom audio and lock settings stay on this phone.</small>
@@ -384,19 +394,28 @@ function act(a,b,k,j,e){
     case 'tab':tab=b;group='';window.scrollTo(0,0);break;
     case 'prev':day=add(day,-7);break;
     case 'next':day=add(day,7);break;
-    case 'today':day=today();break;
-    case 'day':day=b;break;
+    case 'today':return modal('Go to date',field('jump','Choose day',day,'date')+btn('go','Show day','hot')+btn('day:'+today(),t('today')));
+    case 'go':if(!validDate(val('jump')))return toast('Choose a valid date');day=val('jump');closeSheet();break;
+    case 'day':day=b;closeSheet();break;
     case 'mode':mode=b;break;
     case 'tasks':taskMode=b;break;
     case 'group':group=['',...unique(active().filter(y=>tab==='tasks'?!habit(y):habit(y)&&due(y,day)).map(y=>y.group))][+b];break;
     case 'add':return choose();
     case 'new':return editor(newItem(b));
-    case 'slot':return editor({...newItem('task'),time:b.replace('-',':'),duration:Math.min(60,+k)});
+    case 'slot':return modal('Plan from '+b.replace('-',':'),['task','note','build','measure'].map(kind=>btn('block:'+b+':'+k+':'+kind,kinds[kind])).join('')+active().filter(x=>!x.time&&due(x,day)).map(y=>btn('block:'+b+':'+k+':'+y.id,'Schedule '+esc(y.name))).join(''));
+    case 'block':return editor({...(byId(j)||newItem(j)),time:b.replace('-',':'),duration:Math.min(60,+k)});
     case 'edit':return editor(x);
+    case 'accent':$('#accent').value=b;return;
     case 'emoji':$('#emoji').value=b;return;
     case 'extra':if(val('extra'))$('#alarms').value=[val('alarms'),val('extra')].filter(Boolean).join(', ');return;
     case 'duplicate':return editor({...x,name:x.name+' copy',start:day,end:'',id:uid(),logs:{},archived:false},true);
     case 'archive':x.archived=!x.archived;if(save())closeSheet();break;
+    case 'manage':return modal('Manage routines',habits().map(y=>`<div class="row">${btn('edit:'+y.id,esc(y.icon+' '+y.name),'grow left')+btn('up:'+y.id,'↑','round','Move up')+btn('down:'+y.id,'↓','round','Move down')}</div>`).join('')||'No active habits');
+    case 'up':case 'down':{
+      const other=habits()[habits().indexOf(x)+(a==='up'?-1:1)];
+      if(other){const i=db.items.indexOf(x),j=db.items.indexOf(other);db.items[i]=other;db.items[j]=x;if(save()){render();act('manage')}}
+      return;
+    }
     case 'archiveList':return modal('Archived',db.items.filter(x=>x.archived).map(x=>btn('archive:'+x.id,'Restore '+esc(x.name))).join('')||'No archived items');
     case 'delete':return modal('Delete '+x.name+'?',`<p>All its history will be removed. This cannot be undone.</p>${btn('remove:'+b,'Delete permanently','danger')+btn('close','Cancel')}`);
     case 'remove':db.items=db.items.filter(y=>y!==x);if(save())closeSheet();break;

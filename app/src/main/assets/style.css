@@ -50,3 +50,14 @@ input[type=color]{padding:5px;height:46px}.danger{color:#ff8c81}body[data-theme=
 @media(max-width:360px){main{padding-inline:11px}.card{padding:12px}.row{gap:7px}nav button{font-size:10px}.badge{width:39px;height:39px}}
 @media(min-width:720px){dialog{bottom:3vh;border-radius:28px;max-width:570px}nav{bottom:16px;border-radius:24px}}
 @media(prefers-reduced-motion:reduce){.spark{display:none}}
+.heatlink .heat{width:100%}
+.tick:not(.filled){color:var(--muted)}
+.badge{overflow:hidden;text-overflow:ellipsis}
+.todayLine{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;color:var(--text)}
+.todayLine:after{content:'';height:1px;flex:1;background:var(--accent)}
+#toast{bottom:95px;box-shadow:0 4px 20px #0002}
+body[data-theme="paper"] .tick:not(.filled){border-color:var(--muted)}
+body[data-theme="paper"] .brand svg,body[data-theme="paper"] nav .current svg{color:#9c4721}
+.week .unavailable{opacity:.48}
+.pulse{font-weight:550;padding:12px 16px;font-size:14px;background:var(--sub);border-radius:16px}
+@media(max-width:420px){.week button{font-size:14px}.card .week button{font-size:13px}.card .week{gap:4px}.card .week button span{font-size:10px}}

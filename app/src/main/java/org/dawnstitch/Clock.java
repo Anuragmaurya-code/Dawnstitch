@@ -36,6 +36,8 @@ public class Clock extends BroadcastReceiver {
             boolean alarm=x.optBoolean("alarm");
             JSONArray a=x.optJSONArray("alarms");
             if(a!=null)for(int i=0;i<a.length();i++)list.add(new Entry(day,a.optString(i),0,title,"Time to check in",alarm));
+            JSONArray loud=x.optJSONArray("loud");
+            if(loud!=null)for(int i=0;i<loud.length();i++)list.add(new Entry(day,loud.optString(i),0,title,"Time to check in",true));
             if("task".equals(x.optString("kind"))&&!time.isEmpty()&&s.optBoolean("timed"))
                 list.add(new Entry(day,time,s.optInt("lead"),title,"Scheduled for "+time,alarm));
         }
