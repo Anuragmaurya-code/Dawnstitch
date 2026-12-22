@@ -4,13 +4,13 @@
 
 [Android builds](https://github.com/Anuragmaurya-code/Dawnstitch/actions/workflows/android.yml) · [Privacy](docs/PRIVACY.md) · [Report an issue](https://github.com/Anuragmaurya-code/Dawnstitch/issues) · [Contribute](CONTRIBUTING.md)
 
-<p align="center"><img src="docs/home.png" width="31%" alt="Habits and daily progress"> <img src="docs/plan.png" width="31%" alt="Day plan and checklist"> <img src="docs/task.png" width="31%" alt="Task timeline"></p>
+<p align="center"><img src="docs/home.png" width="31%" alt="Habits and daily progress"> <img src="docs/consecutive.png" width="31%" alt="Day plan and checklist"> <img src="docs/task.png" width="31%" alt="Task timeline"></p>
 
 ## Try the preview
 
-[Download Dawnstitch 0.3.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.3.0-preview/Dawnstitch-0.3.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.3.0-preview)
+[Download Dawnstitch 0.3.1 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.3.1-preview/Dawnstitch-0.3.1-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.3.1-preview)
 
-**Moving from 0.1.0 or 0.2.0** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
+**Moving from 0.3.0 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
 
 Android 9 or later with a current Android System WebView. This is a development preview. Back up locally before updating or uninstalling. Each automatic build uses a temporary development signing key. A different build may require uninstalling the previous copy first. Uninstalling deletes app data.
 
@@ -29,13 +29,13 @@ Tap the chart in the header. Use the arrows to switch habits, or tap the habit n
 
 ### Check-ins from the launcher
 
-<p align="center"><img src="docs/Agenda280.png" width="44%" alt="Compact daily timeline"> <img src="docs/History160.png" width="44%" alt="Habit history with square cells"></p>
+<p align="center"><img src="docs/Agenda300.png" width="44%" alt="Compact daily timeline"> <img src="docs/History160.png" width="44%" alt="Habit history with square cells"></p>
 <p align="center"><img src="docs/Habits320.png" width="44%" alt="All habits and weekly check-ins"> <img src="docs/Progress110.png" width="44%" alt="Measured progress with step controls"></p>
 
 These are Android emulator captures. The panel fits its contents. Android still reserves the launcher cells you selected. If you have a single habit, choose a short widget or long-press and resize it to free the remaining cells.
 
 - **All habits** shows scheduled habits. Tap the large circle to check in today or tap one of the seven day tiles to update that date.
-- **Plan timeline** lists timed blocks in order. Notes have no completion button.
+- **Plan timeline** spaces out consecutive blocks. Short widgets show fewer rows per page. Tap a title to cycle pages when the page counter is hidden. Notes have no completion button.
 - **Habit progress** shows a measured goal. Use plus and minus to change today's amount by your chosen step. Day tiles add one step to that day.
 - **Habit card** displays a 21-week activity grid and today's action.
 
