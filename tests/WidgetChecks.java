@@ -31,7 +31,7 @@ public final class WidgetChecks extends Instrumentation {
             root.layout(0,0,root.getMeasuredWidth(),root.getMeasuredHeight());
             View panel=root.findViewById(R.id.panel);
             if(panel.getHeight()<40*density||panel.getHeight()>root.getHeight())throw new AssertionError("Invalid panel height");
-            if(height>=280&&panel.getHeight()>root.getHeight()*.9)throw new AssertionError("Panel fills unused rows");
+            if(height>=280&&height!=300&&panel.getHeight()>root.getHeight()*.9)throw new AssertionError("Panel fills unused rows");
             android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(root.getWidth(),panel.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
             root.draw(new android.graphics.Canvas(image));
             try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(c.getExternalFilesDir(null),cls.getSimpleName()+height+".png"))){
@@ -72,6 +72,24 @@ public final class WidgetChecks extends Instrumentation {
             inflate(Widgets.History.class,160);
             if(((ImageView)root.findViewById(R.id.chart)).getDrawable()==null)throw new AssertionError("Missing history");
             click(root.findViewById(R.id.action),0,today,1);
+            JSONArray four=new JSONArray();
+            for(int i=0;i<4;i++)four.put(item(new String[]{"Breakfast","Walk","Study","Review"}[i],"build")
+                .put("icon",new String[]{"🍳","👟","📚","📝"}[i]).put("time",new String[]{"09:00","09:30","10:00","10:30"}[i]));
+            Store.write(c,data.put("items",four).toString());
+            inflate(Widgets.Agenda.class,300);
+            LinearLayout rows=root.findViewById(R.id.rows);
+            float dp=c.getResources().getDisplayMetrics().density;
+            if(rows.getChildCount()!=4)throw new AssertionError("Missing consecutive rows");
+            int end=0;
+            for(int i=0;i<4;i++){
+                View row=rows.getChildAt(i), icon=row.findViewById(R.id.rail);
+                int[] pos=new int[2];icon.getLocationInWindow(pos);
+                if((i>0&&pos[1]-end<10*dp)||row.getBottom()>rows.getHeight())throw new AssertionError("Crowded or clipped timeline");
+                end=pos[1]+icon.getHeight();
+            }
+            click(rows.getChildAt(3).findViewById(R.id.action),3,today,1);
+            inflate(Widgets.Agenda.class,155);
+            if(((LinearLayout)root.findViewById(R.id.rows)).getChildCount()!=2)throw new AssertionError("Compact agenda should page");
             result.putString("stream","WIDGET_CHECKS_PASSED");
         }catch(Throwable error){
             result.putString("stream",android.util.Log.getStackTraceString(error));

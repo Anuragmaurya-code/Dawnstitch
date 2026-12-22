@@ -162,10 +162,17 @@ public class Widgets extends AppWidgetProvider {
         if(agenda)list.sort(Comparator.comparing(x->x.optString("time")));
         boolean compact=history||progress||h<155;
         boolean shortRow=agenda||h<105;
-        int count=history||progress?1:Math.max(1,Math.min(7,(h-(compact?10:48))/(agenda?58:shortRow?59:105)));
-        if(agenda&&list.size()<=Math.max(1,(h-16)/58)){
-            compact=true;
-            count=Math.max(1,(h-16)/58);
+        int count=history||progress?1:Math.max(1,Math.min(7,(h-(compact?10:48))/(shortRow?59:105)));
+        int rowPad=0;
+        if(agenda){
+            // Reserve a full row per entry. Use any spare height for equal gutters.
+            int capacity=Math.max(1,(h-16)/66);
+            compact=list.size()<=capacity || h<180;
+            int available=h-(compact?16:48);
+            count=Math.max(1,Math.min(7,available/66));
+            int visible=Math.max(1,Math.min(count,list.size()));
+            float density=c.getResources().getDisplayMetrics().density;
+            rowPad=(int)(density*Math.max(0,Math.min(16,(available/visible-55)/2)));
         }
         if(compact&&!list.isEmpty()){
             v.setViewVisibility(R.id.heading,8);
@@ -192,6 +199,8 @@ public class Widgets extends AppWidgetProvider {
             RemoteViews r=new RemoteViews(c.getPackageName(),agenda?R.layout.agenda_row:R.layout.row);
             String name=displayName(x);
             if(agenda){
+                r.setViewPadding(R.id.info,Math.round(6*c.getResources().getDisplayMetrics().density),rowPad,0,rowPad);
+
                 r.setImageViewBitmap(R.id.rail,timelineIcon(color,hit,x.optString("icon")));
                 r.setContentDescription(R.id.symbol,"Open Dawnstitch");
                 android.text.SpannableString title=new android.text.SpannableString(name);

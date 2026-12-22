@@ -397,7 +397,7 @@ function settings(){
   ${btn('archiveList','Archived items · '+db.items.filter(x=>x.archived).length)}
   ${btn('export','Export backup (.json)')+btn('restore','Restore backup')+btn('csv','Export activity (.csv)')}
   <small>Exports are unencrypted. Keep them private. Uninstalling clears local data. Custom audio and lock settings stay on this phone.</small>
-  <h3>About Dawnstitch</h3><small>Android preview 0.3.0 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
+  <h3>About Dawnstitch</h3><small>Android preview 0.3.1 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
   ${btn('intro','Quick tour')+btn('repo','Source, releases & feedback')}`);
 }
 function intro(){

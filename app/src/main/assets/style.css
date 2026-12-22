@@ -171,3 +171,19 @@ body[data-theme=paper] .report .bars i{background:#9bcbac}body[data-theme=paper]
 body[data-theme=paper] .empty{color:#454645}
 @media(max-width:360px){.panel{padding:13px}.report .panel h3{font-size:11px;letter-spacing:.4px}.score small{font-size:10px}.report .bars{gap:3px}.report .bars span{font-size:9px}}
 
+
+/* Keep adjacent appointments distinct, even with no free time between them. */
+.rail .event{min-height:88px;padding:14px 0;gap:10px}
+.rail .event .badge{width:42px;height:54px;font-size:19px}
+.rail .event .left>span{min-width:0;overflow-wrap:anywhere}
+.rail .event h3{margin:4px 0 0;line-height:1.3}
+.rail .event small{line-height:1.4}
+.rail .event .circle{margin-right:8px;flex-shrink:0}
+.rail .event .circle.filled{background:var(--c);border-color:var(--c)}
+.rail .gap{padding-block:24px}
+.rail ~ .todo,.todo+.todo{padding-block:8px}
+@media(max-width:360px){
+ .rail .event{gap:8px}
+ .rail .event>small{width:45px}
+ .rail .event .left small{font-size:10px}
+}

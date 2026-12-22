@@ -85,6 +85,19 @@ tap('copy');tap('applyCopy')
 tap('today');tap('day:'+today)
 assert 'Pack for trip' in page.inner_text('main')
 snap('plan')
+page.evaluate('''() => {
+ window.originalItems=db.items;
+ db.items=['Breakfast','Walk','Study','Review'].map((name,i)=>({...db.items[0],name,id:'spacing'+i,icon:['🍳','👟','📚','📝'][i],time:['09:00','09:30','10:00','10:30'][i],duration:30,logs:{}}));
+ render();
+}''')
+for width in [320,375,390,600]:
+ page.set_viewport_size({'width':width,'height':844})
+ boxes=page.locator('.rail .event .badge').evaluate_all('els=>els.map(el=>el.getBoundingClientRect())')
+ assert len(boxes)==4 and all(b['top']-a['bottom']>=24 for a,b in zip(boxes,boxes[1:])),boxes
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ if width==390:snap('consecutive')
+page.set_viewport_size({'width':390,'height':844})
+page.evaluate('db.items=window.originalItems;render()')
 page.evaluate(r'''received('ics',"BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:"+today().replaceAll('-','')+"T101500\nSUMMARY:Writing\nEND:VEVENT\nEND:VCALENDAR")''')
 tap('accept')
 assert 'Writing' in page.inner_text('main')

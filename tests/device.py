@@ -15,7 +15,11 @@ def tap(node):
 def wait_for(text,screen):
     for _ in range(8):
         time.sleep(3)
-        adb('shell','uiautomator','dump','/sdcard/tree.xml')
+        try:
+            adb('shell','uiautomator','dump','/sdcard/tree.xml')
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 137:raise
+            continue
         raw=adb('exec-out','cat','/sdcard/tree.xml')
         Path('screens/'+screen+'.xml').write_bytes(raw)
         Path('screens/'+screen+'.png').write_bytes(adb('exec-out','screencap','-p'))
