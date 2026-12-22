@@ -30,6 +30,12 @@ def wait_for(text,screen):
             if btn is not None:
                 tap(btn)
                 continue
+        if screen=='home':
+            # A launcher timeout can consume the first tap during emulator startup.
+            welcome=root.find(".//node[@text='Explore on my own']")
+            if welcome is not None and welcome.get('package')=='org.dawnstitch':
+                tap(welcome)
+                continue
         for node in root.iter('node'):
             if node.get('package')=='org.dawnstitch' and text in (node.get('text','')+' '+node.get('content-desc','')):
                 return node
