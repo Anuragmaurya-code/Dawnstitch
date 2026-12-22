@@ -1,9 +1,9 @@
 <resources>
 <string name="app_name">Dawnstitch</string>
 <style name="Base" parent="android:style/Theme.Material.NoActionBar">
-<item name="android:windowBackground">#121620</item>
+<item name="android:windowBackground">#0a0a0a</item>
 <item name="android:fontFamily">sans</item>
 <item name="android:windowNoTitle">true</item>
-<item name="android:colorAccent">#ffad79</item>
+<item name="android:colorAccent">#55c778</item>
 </style>
 </resources>

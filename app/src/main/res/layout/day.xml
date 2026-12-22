@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/cell" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:paddingHorizontal="2dp">
+<TextView android:id="@+id/dow" android:layout_width="match_parent" android:layout_height="16dp" android:textSize="10sp" android:gravity="center" android:textColor="#bfbfbf"/>
+<TextView android:id="@+id/mark" android:layout_width="match_parent" android:layout_height="25dp" android:textSize="12sp" android:gravity="center" android:textStyle="bold" android:singleLine="true" android:background="@drawable/outline"/>
+</LinearLayout>

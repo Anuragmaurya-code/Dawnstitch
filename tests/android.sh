@@ -26,3 +26,6 @@ sleep 12
 adb install Dawnstitch.apk
 adb shell am start -W org.dawnstitch/.Main
 python tests/device.py
+adb install Checks.apk
+adb shell am instrument -w org.dawnstitch.test/org.dawnstitch.WidgetChecks | tee /tmp/checks.log
+grep -q WIDGET_CHECKS_PASSED /tmp/checks.log

@@ -33,6 +33,7 @@ final class Store {
         return !kind.equals("note")&&!kind.equals("task");
     }
     static boolean due(JSONObject x,LocalDate d) {
+        if(habit(x)&&value(x,d)>0)return true;
         LocalDate start=LocalDate.parse(x.optString("start"));
         String end=x.optString("end");
         if(d.isBefore(start)||(!end.isEmpty()&&d.isAfter(LocalDate.parse(end))))return false;
@@ -55,15 +56,15 @@ final class Store {
     static boolean done(JSONObject x,LocalDate d){
         return value(x,d)>=("week".equals(x.optString("kind"))?1:x.optDouble("goal",1));
     }
-    static synchronized void tick(Context c,String id,String date) throws JSONException {
-        LocalDate now=LocalDate.now();
-        if(locked(c)||!now.toString().equals(date))return;
+    static synchronized void tick(Context c,String id,String date,int direction) throws JSONException {
+        LocalDate now=LocalDate.parse(date);
+        if(locked(c)||now.isAfter(LocalDate.now()))return;
         JSONObject db=data(c);
         for(JSONObject x:items(db)){
-            if(!id.equals(x.optString("id"))||!due(x,now)||"note".equals(x.optString("kind")))continue;
+            if(!id.equals(x.optString("id"))||(!habit(x)&&!due(x,now))||"note".equals(x.optString("kind")))continue;
             JSONObject l=log(x,now);
             double v="measure".equals(x.optString("kind"))?
-                Math.round((value(x,now)+x.optDouble("step"))*1000)/1000.0:done(x,now)?0:1;
+                Math.max(0,Math.round((value(x,now)+direction*x.optDouble("step"))*1000)/1000.0):done(x,now)?0:1;
             l.put("v",v).put("skip",false).put("checks",v>0?x.optJSONArray("steps"):new JSONArray());
             x.optJSONObject("logs").put(now.toString(),l);
             write(c,db.toString());

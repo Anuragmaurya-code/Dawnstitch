@@ -13,16 +13,16 @@
 <intent-filter>
 <action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.DATE_CHANGED"/><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
 </intent-filter></receiver>
-<receiver android:name=".Widgets$Habits" android:label="Dawnstitch · Habits" android:exported="false">
+<receiver android:name=".Widgets$Habits" android:label="Dawnstitch · All habits" android:exported="false">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/></receiver>
-<receiver android:name=".Widgets$Agenda" android:label="Dawnstitch · Agenda" android:exported="false">
+<meta-data android:name="android.appwidget.provider" android:resource="@xml/habits"/></receiver>
+<receiver android:name=".Widgets$Agenda" android:label="Dawnstitch · Plan timeline" android:exported="false">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/></receiver>
-<receiver android:name=".Widgets$Progress" android:label="Dawnstitch · Progress" android:exported="false">
+<meta-data android:name="android.appwidget.provider" android:resource="@xml/agenda"/></receiver>
+<receiver android:name=".Widgets$Progress" android:label="Dawnstitch · Habit progress" android:exported="false">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/></receiver>
-<receiver android:name=".Widgets$History" android:label="Dawnstitch · History" android:exported="false">
+<meta-data android:name="android.appwidget.provider" android:resource="@xml/progress"/></receiver>
+<receiver android:name=".Widgets$History" android:label="Dawnstitch · Habit card" android:exported="false">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/></receiver>
+<meta-data android:name="android.appwidget.provider" android:resource="@xml/history"/></receiver>
 </application></manifest>

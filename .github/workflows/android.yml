@@ -17,11 +17,11 @@ jobs:
           java-version: '17'
       - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - run: node --test tests/*.test.js
-      - run: bash build.sh
+      - run: WITH_TESTS=1 bash build.sh
       - uses: actions/upload-artifact@v6
         with:
           name: Dawnstitch-preview
-          path: out/Dawnstitch.apk
+          path: out/*.apk
   interface:
     runs-on: ubuntu-latest
     steps:
