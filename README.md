@@ -4,17 +4,31 @@
 
 [Android builds](https://github.com/Anuragmaurya-code/Dawnstitch/actions/workflows/android.yml) · [Privacy](docs/PRIVACY.md) · [Report an issue](https://github.com/Anuragmaurya-code/Dawnstitch/issues) · [Contribute](CONTRIBUTING.md)
 
-<p align="center"><img src="docs/home.png" width="31%" alt="Habits and daily progress"> <img src="docs/plan.png" width="31%" alt="Day plan and checklist"> <img src="docs/analytics.png" width="31%" alt="Streaks and insights"></p>
+<p align="center"><img src="docs/home.png" width="31%" alt="Habits and daily progress"> <img src="docs/plan.png" width="31%" alt="Day plan and checklist"> <img src="docs/task.png" width="31%" alt="Task timeline"></p>
 
 ## Try the preview
 
+[Download Dawnstitch 0.2.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.2.0-preview/Dawnstitch-0.2.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.2.0-preview)
+
+**Moving from 0.1.0** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
+
 Android 9 or later with a current Android System WebView. This is a development preview. Back up locally before updating or uninstalling. Each automatic build uses a temporary development signing key. A different build may require uninstalling the previous copy first. Uninstalling deletes app data.
 
-1. Tap **+** to build or quit a habit, measure a target, set a weekly goal, add a task or write a note.
-2. Tap a checkmark to log a day. For a measurable goal, **+** adds your chosen amount. The pencil lets you correct the total.
+1. From **Habits**, use **+** to build or quit a habit, measure a target or set a weekly goal. Use **Tasks** for checklists and **Plan** for time blocks and notes.
+2. Tap a checkmark to log today. Tap a coloured square in **Tick** or a day in **Weekly** to log or undo an earlier date. An entry before the start date leaves the scheduled start intact. For a measurable goal, **+** adds your chosen amount. The pencil lets you correct the total.
 3. Tap a habit name to edit history, journal or mark a rest day. Use **Settings → Manage and reorder habits** to find routines outside today's schedule.
 4. Open **Plan** to fill a gap, copy tasks to multiple dates, share the day or import a local calendar file.
-5. Use **Settings → Export backup** to save a JSON copy. CSV exports are for analysis. Restore uses JSON and replaces current data after confirmation.
+5. In **Tasks → Timeline**, use the circle beside an earlier task to complete it. Tap **Completed** under its date to reopen it. Use the date in the header to jump to an older day.
+6. Use **Settings → Export backup** to save a JSON copy. CSV exports are for analysis. Restore uses JSON and replaces current data after confirmation.
+
+### Check-ins from the launcher
+
+- **All habits** shows scheduled habits. Tap the large circle to check in today or tap one of the seven day tiles to update that date.
+- **Plan timeline** lists timed blocks in order. Notes have no completion button.
+- **Habit progress** shows a measured goal. Use plus and minus to change today's amount by your chosen step. Day tiles add one step to that day.
+- **Habit card** displays a ten-week activity grid and today's action.
+
+If there is more than one page, tap the page counter. On short single-habit widgets, tap the habit name to cycle. Enabling device lock hides content and disables launcher check-ins.
 
 ## What's inside
 
@@ -25,7 +39,7 @@ Android 9 or later with a current Android System WebView. This is a development 
 | Tasks | Lists, search, recurrence, overdue items, checklists that complete and reopen the parent |
 | Insights | Calendar, activity grid, journal, current and longest streak, streak history, 7/30/90-day trends, weekday and month summaries |
 | Reminders | Local alerts, alarm sound channel, daily planning, weekly review, timed task lead time and reboot rescheduling |
-| Home screen | Habits, Agenda, Progress and History widgets. Tap a row to log progress. Tap Next to cycle. |
+| Home screen | All habits, Plan timeline, Habit progress and Habit card. Use the right-hand button to log progress. Tap the page counter to cycle. On a compact card, tap the name to cycle. Habit progress requires a measured goal. |
 | Preferences | Midnight, forest, paper and system themes, accent colours, typefaces, first weekday, start tab, haptics, confetti and local audio |
 | Privacy | Device credential gate, app-private storage, offline backups, no Internet permission |
 
