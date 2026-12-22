@@ -397,7 +397,7 @@ function settings(){
   ${btn('archiveList','Archived items · '+db.items.filter(x=>x.archived).length)}
   ${btn('export','Export backup (.json)')+btn('restore','Restore backup')+btn('csv','Export activity (.csv)')}
   <small>Exports are unencrypted. Keep them private. Uninstalling clears local data. Custom audio and lock settings stay on this phone.</small>
-  <h3>About Dawnstitch</h3><small>Android preview 0.3.2 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
+  <h3>About Dawnstitch</h3><small>Android preview 0.4.0 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
   ${btn('intro','Quick tour')+btn('repo','Source, releases & feedback')}`);
 }
 function intro(){
@@ -546,7 +546,7 @@ function act(a,b,k,j,e){
     case 'export':case 'csv':return exportData(a==='csv');
     case 'restore':case 'ics':return openFile(a);
     case 'sound':case 'exact':case 'notify':case 'repo':case 'lock':return bridge?.device(a);
-    case 'widgets':return modal('Home screen widgets','<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Tap Next to cycle through items.</p>'+['Habits','Agenda','Progress','History'].map(n=>btn('pin:'+n,'Add '+n)).join(''));
+    case 'widgets':return modal('Home screen widgets','<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Swipe up on Agenda for 30 days of plans. Tap + to add a task, or the date to open Plan.</p>'+['Agenda','Timeline','Habits','Progress','History'].map(n=>btn('pin:'+n,'Add '+({Agenda:'scrollable agenda',Timeline:'plan timeline'}[n]||n))).join(''));
     case 'pin':return bridge?.device(b);
     case 'intro':return intro();
     case 'begin':case 'later':p.seen=true;if(save()){closeSheet();if(a==='begin')choose()}return;
@@ -564,6 +564,25 @@ document.addEventListener('input',e=>{
 });
 sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet()});
 function back(){if(sheet.open)closeSheet();else if(tab!==p.home){tab=p.home;group='';render()}else bridge?.leave()}
+function widgetOpen(route,date,id){
+  if(sheet.open)closeSheet();
+  day=validDate(date)?date:today();
+  tab='plan';group='';search='';render();window.scrollTo(0,0);
+  if(route==='add')return editor(newItem('task',day));
+  if(route==='item'){
+    const x=byId(id);
+    if(x&&!x.archived)return habit(x)?detail(x,day):editor(x);
+  }
+  if(route==='pending'){
+    const rows=[],list=active().filter(x=>x.kind==='task');
+    for(let i=1;i<=30;i++){
+      const k=add(today(),-i);
+      const open=list.filter(x=>due(x,k)&&!done(x,k)&&!log(x,k).skip);
+      if(open.length)rows.push('<h3>'+fmt(k)+'</h3>'+open.map(x=>taskRow(x,k)).join(''));
+    }
+    modal('Pending tasks',rows.join('')||'All caught up');
+  }
+}
 function resume(){
   if(lastDay!==today()){if(day===lastDay)day=today();lastDay=today()}
   if(bridge?.changed()){db=load();p=db.settings;closeSheet()}

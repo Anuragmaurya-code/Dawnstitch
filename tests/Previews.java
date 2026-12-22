@@ -20,6 +20,20 @@ class Previews {
     }
     public static void main(String[] args) throws Exception{
         File out=new File(args[0],"drawable-nodpi");out.mkdirs();
+        BufferedImage preview=new BufferedImage(360,640,BufferedImage.TYPE_INT_ARGB);
+        g=preview.createGraphics();g.scale(2,2);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+        box(0,0,180,320,34,0x2b2c40);
+        label("Tue 22",14,28,15,white);box(137,8,30,30,30,0xbdc6ff);label("+",144,31,22,ink);
+        for(int i=0;i<2;i++){
+            int y=48+i*151;
+            if(i==1)label("Wed, 23 Dec",14,y-13,14,white);
+            box(9,y,162,30,18,0xacc4ff);label("○  Morning walk",19,y+20,13,ink);
+            box(9,y+34,162,30,18,0xbba6ef);label("○  Study",19,y+54,13,ink);
+            box(9,y+68,162,45,18,0x99dcbd);label("○  Reading",19,y+87,13,ink);
+            label("8:00 – 8:30 pm",35,y+103,11,ink);
+        }
+        g.dispose();ImageIO.write(preview,"png",new File(out,"schedule_preview.png"));
         String[] files={"habits","agenda","progress","history"};
         String[] heads={"All habits","Plan timeline","Habit progress","Habit card"};
         String[] names={"Read","Go for a walk","Study","Wind down"};

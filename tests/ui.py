@@ -123,5 +123,15 @@ tap('prefs')
 assert page.locator('body').get_attribute('data-theme')=='paper'
 tap('add');make('quit','Avoid late coffee')
 assert 'Avoid late coffee' in page.inner_text('main')
+page.evaluate("widgetOpen('add','','')")
+assert page.locator('#name').is_visible()
+tap('close')
+page.evaluate("widgetOpen('item',today(),db.items[0].id)")
+assert page.locator('dialog[open]').count()==1
+tap('close')
+page.evaluate("widgetOpen('plan',add(today(),1),'')")
+assert page.evaluate("day===add(today(),1)&&tab==='plan'")
+page.evaluate("widgetOpen('pending','','')")
+assert 'Pending tasks' in page.inner_text('dialog')
 assert not errors,errors
 browser.close()

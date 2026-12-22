@@ -51,6 +51,47 @@ public final class WidgetChecks extends Instrumentation {
         }
         throw new AssertionError("Wrong widget value for "+index+" on "+d+", expected "+expected);
     }
+    private void checkFeed() throws Exception {
+        JSONArray items=new JSONArray()
+          .put(item("Read","task").put("time","").put("color","#b4caff"))
+          .put(item("Focus","task").put("color","#a8e6cc"))
+          .put(item("Plan tomorrow","task").put("time","21:00").put("color","#ffab89"))
+          .put(item("Older","task").put("repeat","once").put("start",today.minusDays(2).toString()));
+        Store.write(c,new JSONObject().put("settings",new JSONObject()).put("items",items).toString());
+        FeedService.Rows factory=new FeedService.Rows(c);
+        factory.onDataSetChanged();
+        if(factory.getCount()!=120||!factory.entries.get(1).label.equals("1 pending task")||
+           !factory.entries.get(4).day.equals(today.plusDays(1)))throw new AssertionError("Wrong agenda dates or pending count");
+        runOnMainSync(()->{
+            RemoteViews panel=new RemoteViews(c.getPackageName(),R.layout.schedule);
+            panel.setTextViewText(R.id.dateTitle,"Tue 22");
+            RemoteViews.RemoteCollectionItems.Builder data=new RemoteViews.RemoteCollectionItems.Builder();
+            for(int i=0;i<20;i++)data.addItem(i,factory.getViewAt(i));
+            panel.setRemoteAdapter(R.id.feed,data.build());
+            android.appwidget.AppWidgetHostView host=new android.appwidget.AppWidgetHostView(c);
+            View view=panel.apply(c,host);
+            float dp=c.getResources().getDisplayMetrics().density;
+            int w=View.MeasureSpec.makeMeasureSpec((int)(132*dp),View.MeasureSpec.EXACTLY);
+            int h=View.MeasureSpec.makeMeasureSpec((int)(540*dp),View.MeasureSpec.EXACTLY);
+            view.measure(w,h);
+            view.layout(0,0,view.getMeasuredWidth(),view.getMeasuredHeight());
+            ListView list=view.findViewById(R.id.feed);
+            if(!list.canScrollVertically(1)||list.getChildCount()<3)throw new AssertionError("Agenda not scrollable");
+            android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(view.getWidth(),view.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+            view.draw(new android.graphics.Canvas(image));
+            try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(c.getExternalFilesDir(null),"Scrollable.png"))){
+                image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
+            }catch(Exception ex){throw new RuntimeException(ex);}
+            list.scrollListBy((int)(290*dp));
+            if(list.getFirstVisiblePosition()<1)throw new AssertionError("List did not advance");
+        });
+        Store.tick(c,"Read",today.toString(),1);
+        factory.onDataSetChanged();
+        if(!Store.done(factory.entries.get(0).item,today))throw new AssertionError("Check-in did not refresh");
+        Store.prefs(c).edit().putBoolean("lock",true).commit();
+        try{factory.onDataSetChanged();if(factory.getCount()!=0)throw new AssertionError("Lock exposed plans");}
+        finally{Store.prefs(c).edit().remove("lock").commit();}
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();
         c=getTargetContext();today=LocalDate.now();
@@ -66,7 +107,7 @@ public final class WidgetChecks extends Instrumentation {
             inflate(Widgets.Habits.class,110);
             if(!"📚  Study".contentEquals(((TextView)root.findViewById(R.id.label)).getText()))throw new AssertionError("Repeated icon");
             inflate(Widgets.Habits.class,320);
-            inflate(Widgets.Agenda.class,280);
+            inflate(Widgets.Timeline.class,280);
             click(root.findViewById(R.id.action),0,today,0);
             inflate(Widgets.Progress.class,110);
             click(root.findViewById(R.id.action),1,today,2);
@@ -79,7 +120,7 @@ public final class WidgetChecks extends Instrumentation {
             for(int i=0;i<4;i++)four.put(item(new String[]{"Breakfast","Walk","Study","Review"}[i],"build")
                 .put("icon",new String[]{"🍳","👟","📚","📝"}[i]).put("time",new String[]{"09:00","09:30","10:00","10:30"}[i]));
             Store.write(c,data.put("items",four).toString());
-            inflate(Widgets.Agenda.class,300);
+            inflate(Widgets.Timeline.class,300);
             LinearLayout rows=root.findViewById(R.id.rows);
             float dp=c.getResources().getDisplayMetrics().density;
             if(rows.getChildCount()!=4)throw new AssertionError("Missing consecutive rows");
@@ -93,7 +134,7 @@ public final class WidgetChecks extends Instrumentation {
                 end=bounds.bottom;
             }
             click(rows.getChildAt(3).findViewById(R.id.action),3,today,1);
-            inflate(Widgets.Agenda.class,155);
+            inflate(Widgets.Timeline.class,155);
             if(((LinearLayout)root.findViewById(R.id.rows)).getChildCount()!=2)throw new AssertionError("Compact agenda should page");
             JSONObject daily=item("Stretch","build");
             for(int offset:new int[]{12,3,1,0})daily.getJSONObject("logs").put(today.minusDays(offset).toString(),new JSONObject().put("v",1));
@@ -104,8 +145,9 @@ public final class WidgetChecks extends Instrumentation {
                 if(!"Streak  2 days".equals(label))throw new AssertionError("Wrong backfill streak: "+label);
                 inflate(type,64);
             }
-            inflate(Widgets.Agenda.class,64);
-            inflate(Widgets.Agenda.class,320);
+            inflate(Widgets.Timeline.class,64);
+            inflate(Widgets.Timeline.class,320);
+            checkFeed();
             result.putString("stream","WIDGET_CHECKS_PASSED");
         }catch(Throwable error){
             result.putString("stream",android.util.Log.getStackTraceString(error));

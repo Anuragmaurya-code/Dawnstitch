@@ -26,6 +26,7 @@ public final class Main extends Activity {
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        if(state==null)widgetRoute(getIntent());
         web=new WebView(this);
         web.setBackgroundColor(Color.rgb(16,19,29));
         web.setVisibility(View.INVISIBLE);
@@ -54,6 +55,15 @@ public final class Main extends Activity {
         web.addJavascriptInterface(new Bridge(),"Dawn");
         Clock.channels(this);
         Store.refresh(this);
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        widgetRoute(intent);
+    }
+    private void widgetRoute(Intent i){
+        String route=i.getStringExtra("route");
+        if(!"plan".equals(route)&&!"add".equals(route)&&!"pending".equals(route)&&!"item".equals(route))return;
+        pending="widgetOpen("+JSONObject.quote(route)+","+JSONObject.quote(i.getStringExtra("date"))+","+JSONObject.quote(i.getStringExtra("item"))+")";
     }
     private void show(){
         unlocked=true;
