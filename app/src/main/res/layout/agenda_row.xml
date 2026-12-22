@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="58dp" android:gravity="center_vertical">
+  <FrameLayout android:layout_width="46dp" android:layout_height="match_parent">
+    <ImageView android:layout_width="2dp" android:layout_height="match_parent" android:layout_gravity="center" android:background="#41424a"/>
+    <ImageView android:id="@+id/rail" android:layout_width="40dp" android:layout_height="54dp" android:layout_gravity="center" android:scaleType="fitCenter"/>
+    <TextView android:id="@+id/symbol" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="17sp" android:singleLine="true"/>
+  </FrameLayout>
+  <LinearLayout android:id="@+id/info" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="4dp">
+      <TextView android:id="@+id/sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#bcbcc4" android:textSize="11sp"/><TextView android:id="@+id/label" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#f8f8fb" android:textSize="15sp"/>
+    </LinearLayout>
+  <TextView android:id="@+id/undo" android:layout_width="36dp" android:layout_height="40dp" android:gravity="center" android:textSize="20sp" android:textColor="#ff9898" android:text="−" android:visibility="gone"/>
+    <FrameLayout android:id="@+id/action" android:layout_width="42dp" android:layout_height="42dp">
+      <ImageView android:id="@+id/button" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter"/>
+      <TextView android:id="@+id/increment" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14sp" android:autoSizeMinTextSize="9sp" android:paddingHorizontal="4dp" android:gravity="center" android:textStyle="bold" android:maxLines="1"/>
+    </FrameLayout>
+</LinearLayout>

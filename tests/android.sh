@@ -28,4 +28,5 @@ adb shell am start -W org.dawnstitch/.Main
 python tests/device.py
 adb install Checks.apk
 adb shell am instrument -w org.dawnstitch.test/org.dawnstitch.WidgetChecks | tee /tmp/checks.log
+adb pull /sdcard/Android/data/org.dawnstitch/files/. screens/ || true
 grep -q WIDGET_CHECKS_PASSED /tmp/checks.log

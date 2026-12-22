@@ -29,6 +29,14 @@ public final class WidgetChecks extends Instrumentation {
             root.measure(View.MeasureSpec.makeMeasureSpec((int)(265*density),View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec((int)(height*density),View.MeasureSpec.EXACTLY));
             root.layout(0,0,root.getMeasuredWidth(),root.getMeasuredHeight());
+            View panel=root.findViewById(R.id.panel);
+            if(panel.getHeight()<40*density||panel.getHeight()>root.getHeight())throw new AssertionError("Invalid panel height");
+            if(height>=280&&panel.getHeight()>root.getHeight()*.9)throw new AssertionError("Panel fills unused rows");
+            android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(root.getWidth(),panel.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+            root.draw(new android.graphics.Canvas(image));
+            try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(c.getExternalFilesDir(null),cls.getSimpleName()+height+".png"))){
+                image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
+            }catch(Exception ex){throw new RuntimeException(ex);}
         });
     }
     private void click(View v, int index, LocalDate d,double expected)throws Exception{
@@ -46,18 +54,22 @@ public final class WidgetChecks extends Instrumentation {
         String original=Store.read(c);
         try{
             JSONObject data=new JSONObject().put("settings",new JSONObject().put("first",1))
-                .put("items",new JSONArray().put(item("Study","build")).put(item("Reading","measure")));
+                .put("items",new JSONArray().put(item("Study 📚","build").put("icon","📚")).put(item("Reading","measure").put("icon","🌿").put("time","14:00")));
             Store.write(c,data.toString());
             inflate(Widgets.Habits.class,340);
             click(root.findViewById(R.id.action),0,today,1);
             LinearLayout days=root.findViewById(R.id.days);
             click(days.getChildAt(5),0,today.minusDays(1),1);
+            inflate(Widgets.Habits.class,110);
+            if(!"📚  Study".contentEquals(((TextView)root.findViewById(R.id.label)).getText()))throw new AssertionError("Repeated icon");
+            inflate(Widgets.Habits.class,320);
             inflate(Widgets.Agenda.class,280);
             click(root.findViewById(R.id.action),0,today,0);
             inflate(Widgets.Progress.class,110);
             click(root.findViewById(R.id.action),1,today,2);
             click(root.findViewById(R.id.undo),1,today,0);
             inflate(Widgets.History.class,110);
+            inflate(Widgets.History.class,160);
             if(((ImageView)root.findViewById(R.id.chart)).getDrawable()==null)throw new AssertionError("Missing history");
             click(root.findViewById(R.id.action),0,today,1);
             result.putString("stream","WIDGET_CHECKS_PASSED");
