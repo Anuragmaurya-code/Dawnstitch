@@ -83,9 +83,11 @@ public final class WidgetChecks extends Instrumentation {
             int end=0;
             for(int i=0;i<4;i++){
                 View row=rows.getChildAt(i), icon=row.findViewById(R.id.rail);
-                int[] pos=new int[2];icon.getLocationInWindow(pos);
-                if((i>0&&pos[1]-end<10*dp)||row.getBottom()>rows.getHeight())throw new AssertionError("Crowded or clipped timeline");
-                end=pos[1]+icon.getHeight();
+                android.graphics.Rect bounds=new android.graphics.Rect();
+                icon.getDrawingRect(bounds);
+                rows.offsetDescendantRectToMyCoords(icon,bounds);
+                if((i>0&&bounds.top-end<10*dp)||row.getBottom()>rows.getHeight())throw new AssertionError("Crowded or clipped timeline");
+                end=bounds.bottom;
             }
             click(rows.getChildAt(3).findViewById(R.id.action),3,today,1);
             inflate(Widgets.Agenda.class,155);
