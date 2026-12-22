@@ -22,10 +22,7 @@ for i in {1..100}; do
 done
 test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
 adb shell input keyevent 82
+sleep 12
 adb install Dawnstitch.apk
 adb shell am start -W org.dawnstitch/.Main
-sleep 7
-adb exec-out screencap -p > screens/start.png
-adb shell uiautomator dump /sdcard/tree.xml
-adb exec-out cat /sdcard/tree.xml > screens/tree.xml
-grep -q 'Welcome to Dawnstitch' screens/tree.xml
+python tests/device.py
