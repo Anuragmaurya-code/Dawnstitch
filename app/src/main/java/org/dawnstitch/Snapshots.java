@@ -14,6 +14,7 @@ final class Snapshots {
                 return;
             }
             LocalDate day=LocalDate.now();
+            for(int n=0;n<7;n++)if(file(c,n).lastModified()<System.currentTimeMillis()-604800000L)new AtomicFile(file(c,n)).delete();
             int i=(int)(day.toEpochDay()%7);
             AtomicFile f=new AtomicFile(file(c,i));
             FileOutputStream out=f.startWrite();

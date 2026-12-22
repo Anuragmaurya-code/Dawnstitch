@@ -88,6 +88,7 @@ public final class Main extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();
+        Clock.schedule(this);
         if(Store.locked(this)){
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             if(!unlocked&&!authenticating){credential(UNLOCK);return;}
@@ -112,6 +113,9 @@ public final class Main extends Activity {
         switch(a){
             case "lock":credential(Store.locked(this)?DISABLE:ENABLE);break;
             case "sound":pick("audio/*",SOUND);break;
+            case "permissions":if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},20);break;
+            }
             case "notify":startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));break;
             case "battery":startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));break;
             case "appInfo":startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));break;

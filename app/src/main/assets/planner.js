@@ -83,6 +83,9 @@ function planningAction(a,b,k,x){
     case 'moveOK':{
       const d=val('moveTo');if(!validDate(d))return toast('Choose a valid date');
       let y=x;
+      if(x.repeat!=='once'&&d===k){
+        return toast('Choose a different date or edit the series');
+      }
       if(x.repeat!=='once'){
         y={...x,id:uid(),logs:{},repeat:'once',end:'',source:''};db.items.push(y);
         x.excluded=unique([...(x.excluded||[]),k]);
@@ -140,14 +143,15 @@ function dashboardConfig(id){
     bridge?.setDashboard(id,JSON.stringify({sections:enabled,list:names[+val('filterList')]||''}));closeSheet();
   };
 }
-let longPress,pressTarget,blockTap=false;
+let longPress,pressTarget,blockTap=false,pressX,pressY;
 document.addEventListener('pointerdown',event=>{
   clearTimeout(longPress);blockTap=false;
   const el=event.target.closest('[data-a^="openTask:"]');
   if(!el)return;
-  pressTarget=el;
+  pressTarget=el;pressX=event.clientX;pressY=event.clientY;
   longPress=setTimeout(()=>{blockTap=true;const [,id,k]=el.dataset.a.split(':');taskInfo(byId(id),k)},550);
 });
-for(const ev of ['pointermove','pointercancel','pointerup'])document.addEventListener(ev,()=>clearTimeout(longPress));
+document.addEventListener('pointermove',event=>{if(Math.hypot(event.clientX-pressX,event.clientY-pressY)>10)clearTimeout(longPress)});
+for(const ev of ['pointercancel','pointerup'])document.addEventListener(ev,()=>clearTimeout(longPress));
 document.addEventListener('click',event=>{if(blockTap&&pressTarget?.contains(event.target)){event.stopImmediatePropagation();blockTap=false}},true);
 

@@ -5,7 +5,7 @@ function calendar(raw){
   let skipped=0,duplicates=0,warnings=0;
   const existing=new Set(db.items.filter(x=>!x.source).map(x=>JSON.stringify([x.name,x.start,x.time,x.details])));
   function take(x,id){
-    if(!x.name||!validDate(x.start)){skipped++;return}
+    if(!x.name||!validDate(x.start)||x.end&&(!validDate(x.end)||x.end<x.start)){skipped++;return}
     x.source=id||JSON.stringify([x.name,x.group,x.undated?'':x.start,x.time,x.details]);
     if(seen.has(x.source)||existing.has(JSON.stringify([x.name,x.start,x.time,x.details]))){duplicates++;return}
     seen.add(x.source);results.push(x);
@@ -62,6 +62,14 @@ function calendar(raw){
       }
       return Number.isFinite(+dt)?dt:null;
     }
+    const exceptions=new Map();
+    for(const match of unfolded.matchAll(/BEGIN:VEVENT\r?\n([\s\S]*?)END:VEVENT/gi)){
+      const master=match[1].match(/^UID:(.*)$/m)?.[1],r=match[1].match(/^RECURRENCE-ID([^:]*):(.*)$/m);
+      if(master&&r)try{
+        const start=parse(r[2],r[1]);
+        if(start)exceptions.set(master,[...(exceptions.get(master)||[]),dayKey(start)]);
+      }catch{warnings++}
+    }
     for(const match of unfolded.matchAll(/BEGIN:(VEVENT|VTODO)\r?\n([\s\S]*?)END:\1/gi)){
       try{
         const body=match[2],lines=body.replace(/BEGIN:VALARM[\s\S]*?END:VALARM/gi,'').split(/\r?\n/);
@@ -78,6 +86,7 @@ function calendar(raw){
         if(end>d&&x.time)x.duration=Math.min(1440,Math.max(1,Math.round((end-d)/60000)));
         if(end&&end-d>86400000)warnings++;
         const rule=Object.fromEntries(prop('RRULE').split(';').filter(Boolean).map(s=>s.split('=')));
+        if(prop('PRIORITY')&&+prop('PRIORITY')<=4)x.star=true;
         if(rule.FREQ){
           const freq=rule.FREQ.toLowerCase();
           if(!['daily','weekly','monthly','yearly'].includes(freq)||+rule.INTERVAL>1||Object.keys(rule).some(n=>!['FREQ','BYDAY','UNTIL','COUNT','INTERVAL','WKST'].includes(n))||rule.BYDAY&&freq!=='weekly'){skipped++;continue}
@@ -97,6 +106,7 @@ function calendar(raw){
           }
           x.excluded=lines.filter(l=>/^EXDATE[;:]/.test(l)).flatMap(l=>l.replace(/^[^:]*:/,'').split(',').map(v=>dayKey(parse(v,l))));
         }
+        if(rule.FREQ&&exceptions.has(prop('UID')))x.excluded=unique([...x.excluded,...exceptions.get(prop('UID'))]);
         for(const t of body.matchAll(/^TRIGGER[^:]*:(.*)$/gm)){
           const m=t[1].match(/^-?PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
           if(!m||!d||!x.time){warnings++;continue}

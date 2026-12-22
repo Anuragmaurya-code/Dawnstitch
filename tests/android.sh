@@ -24,6 +24,7 @@ test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
 adb shell input keyevent 82
 sleep 12
 adb install Dawnstitch.apk
+adb shell pm grant org.dawnstitch android.permission.POST_NOTIFICATIONS
 adb install Checks.apk
 adb shell am instrument -w org.dawnstitch.test/org.dawnstitch.WidgetChecks | tee /tmp/checks.log
 adb pull /sdcard/Android/data/org.dawnstitch/files/. screens/ || true

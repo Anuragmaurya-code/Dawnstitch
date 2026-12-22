@@ -16,10 +16,10 @@ public class Clock extends BroadcastReceiver {
         long at;
         String title,body;
         boolean alarm;
-        String id="",date="";
+        String id="",date="",kind="";
         int interval=10,retries=0;
         Entry item(JSONObject x,LocalDate d){
-            id=x.optString("id");date=d.toString();
+            id=x.optString("id");date=d.toString();kind=x.optString("kind");
             interval=Math.max(1,Math.min(1440,x.optInt("interval",10)));
             retries=Math.max(0,Math.min(20,x.optInt("retries",3)));
             return this;
@@ -55,8 +55,15 @@ public class Clock extends BroadcastReceiver {
     static synchronized void schedule(Context c){
         long now=System.currentTimeMillis();
         LocalDate day=LocalDate.now();
+        // Never let launching the app or a widget refresh replace an overdue alarm.
+        long prior=Store.prefs(c).getLong("nextAlarm",now+1);
+        if(prior<=now)deliver(c,prior,now);
         long next=day.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        for(int i=0;i<2;i++)for(Entry e:entries(c,day.plusDays(i)))if(e.at>now&&e.at<next)next=e.at;
+        boolean ringing=false;
+        for(int i=0;i<2;i++)for(Entry e:entries(c,day.plusDays(i)))if(e.at>now&&e.at<=next){
+            ringing=e.at==next?ringing||e.alarm:e.alarm;next=e.at;
+        }
+        long primary=next;
         next=Alerts.reconcile(c,next);
         Store.prefs(c).edit().putLong("nextAlarm",next).apply();
         AlarmManager m=c.getSystemService(AlarmManager.class);
@@ -64,6 +71,10 @@ public class Clock extends BroadcastReceiver {
             PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         try{
             if(Build.VERSION.SDK_INT<31||m.canScheduleExactAlarms()){
+                if(ringing&&next==primary||next<primary){
+                    PendingIntent open=PendingIntent.getActivity(c,33,new Intent(c,Main.class),PendingIntent.FLAG_IMMUTABLE);
+                    m.setAlarmClock(new AlarmManager.AlarmClockInfo(next,open),intent);return;
+                }
                 m.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next,intent);return;
             }
         }catch(SecurityException ignored){}
@@ -76,23 +87,26 @@ public class Clock extends BroadcastReceiver {
         a.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
             new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
         n.createNotificationChannel(a);
+        NotificationChannel waiting=new NotificationChannel("waiting","Pending alarm controls",NotificationManager.IMPORTANCE_LOW);
+        waiting.setSound(null,null);n.createNotificationChannel(waiting);
     }
     @Override public void onReceive(Context c,Intent intent){
         channels(c);
-        long now=System.currentTimeMillis();
-        boolean action="org.dawnstitch.ALERT".equals(intent.getAction());
-        if(action)Alerts.handle(c,intent);
-        long from=Store.prefs(c).getLong("nextAlarm",now+1);
-        if(from<=now){
+        if("org.dawnstitch.ALERT".equals(intent.getAction()))Alerts.handle(c,intent);
+        Store.refresh(c);
+    }
+    private static void deliver(Context c,long from,long now){
             LocalDate d=LocalDate.now();
-            Set<String> sent=new HashSet<>();
+            Map<String,Entry> sent=new LinkedHashMap<>();
             for(int i=-1;i<=1;i++)for(Entry e:entries(c,d.plusDays(i))){
-                if(e.at<from||e.at>now||!sent.add(e.id.isEmpty()?e.body+e.at:e.token()))continue;
+                if(e.at<from||e.at>now)continue;
+                String token=e.id.isEmpty()?e.body+e.at:e.token();
+                if(e.alarm||!sent.containsKey(token))sent.put(token,e);
+            }
+            for(Entry e:sent.values()){
                 if(now-e.at<7200000)Alerts.post(c,e,0);
                 else Alerts.record(c,e.title,"Missed");
             }
             Alerts.retry(c,now);
-        }
-        Store.refresh(c);
     }
 }

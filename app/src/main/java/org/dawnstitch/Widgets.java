@@ -16,6 +16,11 @@ public class Widgets extends AppWidgetProvider {
     public static class Progress extends Widgets {}
     public static class History extends Widgets {}
     static final Class<?>[] TYPES={Dashboard.class,Habits.class,Agenda.class,Progress.class,History.class};
+    @Override public void onDeleted(Context c,int[] ids){
+        android.content.SharedPreferences.Editor e=Store.prefs(c).edit();
+        for(int id:ids)e.remove("page"+id).remove("dashboard"+id).remove("expanded"+id);
+        e.apply();
+    }
     static void pin(Context c,String type){
         AppWidgetManager mgr=AppWidgetManager.getInstance(c);
         for(Class<?> cls:TYPES)if(cls.getSimpleName().equals(type)){

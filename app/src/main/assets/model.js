@@ -37,6 +37,7 @@ function change(x,k,v){
 }
 function checkStep(x,k,s){
   const l=x.logs[k] ||= {};
+  l.skip=false;
   let checks=new Set(l.checks);
   checks.has(s)?checks.delete(s):checks.add(s);
   l.checks=[...checks]; l.v=+x.steps.every(t=>checks.has(t)); l.skip=false;

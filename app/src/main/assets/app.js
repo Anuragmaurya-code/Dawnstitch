@@ -153,8 +153,9 @@ function taskDates(x){
   if(x.undated)return [];
   if(x.repeat==='once')return due(x,x.start)?[x.start]:[];
   const a=[];let k=x.start;
+  if(taskView==='Timeline'&&x.start<add(today(),-365))k=add(today(),-365);
   for(;k<=today()&&(!x.end||k<=x.end);k=add(k,1))if(due(x,k))a.push(k);
-  for(let j=0;j<32;j++,k=add(k,1))if(due(x,k)){a.push(k);break}
+  for(let j=0;j<(x.repeat==='yearly'?1462:32)&&(!x.end||k<=x.end);j++,k=add(k,1))if(due(x,k)){a.push(k);break}
   return a;
 }
 let taskView='Timeline',searchOpen=false;
@@ -242,7 +243,7 @@ function editor(x,copy=false){
   <div class="row timePicker">${field('extra','Pick a time','','time')+btn('extra','Add time')}</div>
   ${field('loud','Additional alarm-sound times',(x.loud||[]).join(', '),'text','placeholder="06:15"')}
   ${toggle('alarm','Persistent alarm · Snooze, Complete, Dismiss',x.alarm)}
-  <small>Alarm sound repeats for up to 60 seconds per alert. Snooze uses the interval below.</small>
+  <small>Each ring lasts about a minute. Controls stay available between rings. Snooze uses the interval below.</small>
   <div class="grid">${field('interval','Interval (min)',x.interval||10,'number','min="1" max="1440"')+field('retries','Retries',x.retries??3,'number','min="0" max="20"')}</div>
   <small>Reminders follow the schedule. Completed days are quiet.</small></div>
   ${exists?'<small>Schedule and target changes also affect past statistics.</small>':''}
@@ -255,6 +256,9 @@ function editor(x,copy=false){
   input.oninput=highlight;
   choices.querySelectorAll('button').forEach(el=>el.onclick=()=>{input.value=el.dataset.tag;highlight()});
   highlight();
+  if(x.kind==='note'){
+    $('#alarm').parentElement.lastChild.textContent='Persistent alarm · Snooze and Dismiss';
+  }
   const adjust=()=>{$('#days').hidden=val('repeat')!=='custom';$('#end').parentElement.hidden=val('repeat')==='once'};
   $('#repeat').onchange=adjust;adjust();
   if(task){
@@ -281,7 +285,7 @@ function editor(x,copy=false){
     $('#color').oninput=$('#emoji').oninput=sample;
     sheet.querySelectorAll('[data-a^="emoji:"]').forEach(el=>el.onclick=()=>{$("#emoji").value=el.textContent;sample()});
     pages[0].insertAdjacentHTML('beforeend',`<div class="samples">${['#fa7778','#ff995e','#70adff','#aa95ff','#d28bff','#7fdaa5','#65ced0','#ff9879'].map(c=>`<button type="button" aria-label="${c}" style="--color:${c}" data-paint="${c}"></button>`).join('')}</div>`);
-    sheet.querySelectorAll('[data-paint]').forEach(el=>el.onclick=()=>{$('#color').value=el.dataset.paint;sample()});sample();
+    sheet.querySelectorAll('[data-paint]').forEach(el=>el.onclick=()=>{$('#color').value=el.dataset.paint;$('#color').dispatchEvent(new Event('input'))});sample();
     host.querySelector('.wizard').append(submit);submit.classList.remove('wide');
     let stage=0;
     function show(i){
@@ -329,10 +333,10 @@ function editor(x,copy=false){
       }
       if(exists)db.items[db.items.indexOf(x)]=y;else db.items.push(y);
       if(save()){
-        closeSheet();group='';search='';taskMode=y.kind==='note'?'All':'Open';if(!exists&&taskView!=='Planner')taskView='Timeline';
+        closeSheet();group='';search='';taskMode=y.kind==='note'?'All':'Open';if(!exists&&taskView!=='Planner')taskView='Timeline';else if(taskView==='Planner'&&!habit(y)){planList=y.group;starsOnly=false}
         if(!exists){day=y.start;if(tab!=='plan'||y.undated)tab=habit(y)?'habits':'tasks';mode=y.kind==='measure'?'Measure':y.kind==='week'?'Weekly':'Tick'}
         render();toast(exists?'Changes saved':y.undated?'Added without date':'Added to '+fmt(y.start));
-        if(y.alarms.length||y.loud.length||task&&y.time&&p.timed)bridge?.notifications();
+        if(y.alarm||y.alarms.length||y.loud.length||task&&y.time&&p.timed)bridge?.notifications();
       }
     }catch(e){toast(e.message)}
   };
@@ -427,7 +431,7 @@ function settings(){
   ${field('lead','Minutes before task',p.lead,'number')}
   ${btn('prefs',t('save')+' settings','hot')}
   <h3>Device</h3>${bridge?`<small>${esc(bridge.status())}</small>`:''}<small>Save your preferences before opening device settings. Battery restrictions may delay alerts.</small>
-  ${btn('notify','Notification channels & sounds')+btn('exact','Alarm timing permissions')+btn('widgets','Home screen widgets')}
+  ${btn('permissions','Allow reminders')+btn('notify','Notification channels & sounds')+btn('exact','Alarm timing permissions')+btn('widgets','Home screen widgets')}
   <small>On HyperOS, enable Background autostart and choose No restrictions in app battery settings. Allow alarm sounds and check the alarm volume.</small>
   ${btn('battery','Battery settings')+btn('appInfo','App info')+btn('historyAlerts','Reminder history')}
   <h3>Privacy and data</h3>
@@ -479,7 +483,7 @@ function received(type,raw){
     if(!restore&&!data.length)return modal('Import report',esc(importReport)+btn('close','Close'));
     modal(restore?'Replace local data?':'Import preview',`<p>${restore?'This replaces your current data with '+data.items.length+' items. Export a backup first if needed.':esc(importReport)+'</p>'+data.slice(0,8).map(x=>'<div class="card">'+esc(x.name)+'<br><small>'+esc(x.group+' · '+(x.undated?'No date':x.start)+' '+x.time)+'</small></div>').join('')+'<p>Existing items are kept.'}</p>${btn('accept',restore?'Replace data':'Import','hot')+btn('close','Cancel')}`);
     $('[data-a=accept]').onclick=()=>{
-      if(restore){db=data;p=db.settings;tab=p.home}else db.items=db.items.concat(data);
+      if(restore){db=data;p=db.settings;tab=p.home;planList='';starsOnly=false;group='';search=''}else db.items=db.items.concat(data);
       if(save()){closeSheet();render();toast('Import complete');bridge?.notifications()}
     };
   }catch(e){toast('Could not read this file. Nothing changed.')}
@@ -508,7 +512,7 @@ function act(a,b,k,j,e){
     case 'mode':mode=b;break;
     case 'tasks':taskMode=b;break;
     case 'group':{const g=unique(categoryItems().map(y=>y.group))[+b];group=group===g?'':g;break}
-    case 'view':taskView=b;break;
+    case 'view':taskView=b;group='';break;
     case 'find':searchOpen=!searchOpen;search='';render();$('#search')?.focus();return;
     case 'expand':expanded.has(b)?expanded.delete(b):expanded.add(b);break;
     case 'dated':return editor(newItem('task',b));
@@ -518,7 +522,7 @@ function act(a,b,k,j,e){
     case 'slot':return modal('Plan from '+b.replace('-',':'),['task','note','build','measure'].map(kind=>btn('block:'+b+':'+k+':'+kind,kinds[kind])).join('')+active().filter(x=>!x.time&&due(x,day)).map(y=>btn('block:'+b+':'+k+':'+y.id,'Schedule '+esc(y.name))).join(''));
     case 'block':return editor({...(byId(j)||newItem(j)),time:b.replace('-',':'),duration:Math.min(60,+k)});
     case 'edit':return editor(x);
-    case 'accent':$('#accent').value=b;return;
+    case 'accent':$('#accent').value=b;$('#accent').dispatchEvent(new Event('input'));return;
     case 'emoji':$('#emoji').value=b;return;
     case 'extra':
       if(!val('extra'))return toast('Pick a time first');
@@ -571,7 +575,7 @@ function act(a,b,k,j,e){
     case 'share':return bridge?.share('Dawnstitch · '+fmt(day)+'\n'+active().filter(x=>due(x,day)).sort((a,b)=>a.time.localeCompare(b.time)).map(x=>(x.time||'Any time')+'  '+x.name).join('\n'));
     case 'export':case 'csv':return exportData(a==='csv');
     case 'restore':case 'ics':return openFile(a);
-    case 'battery':case 'appInfo':case 'sound':case 'exact':case 'notify':case 'repo':case 'lock':return bridge?.device(a);
+    case 'permissions':case 'battery':case 'appInfo':case 'sound':case 'exact':case 'notify':case 'repo':case 'lock':return bridge?.device(a);
     case 'widgets':return modal('Home screen widgets','<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Swipe up on Agenda for 30 days of plans. Tap + to add a task, or the date to open Plan.</p>'+['Dashboard','Agenda','Habits','Progress','History'].map(n=>btn('pin:'+n,'Add '+({Agenda:'scrollable agenda',Dashboard:'daily dashboard'}[n]||n))).join(''));
     case 'pin':return bridge?.device(b);
     case 'intro':return intro();
@@ -598,7 +602,7 @@ function widgetOpen(route,date,id){
   if(route==='add')return editor(newItem('task',day));
   if(route==='item'){
     const x=byId(id);
-    if(x&&!x.archived)return habit(x)?detail(x,day):taskInfo(x,day);
+    if(x&&!x.archived)return habit(x)?detail(x,day):taskInfo(x,x.undated?x.start:day);
   }
   if(route==='pending'){
     const rows=[],list=active().filter(x=>x.kind==='task');

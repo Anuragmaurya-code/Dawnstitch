@@ -135,6 +135,14 @@ public final class WidgetChecks extends Instrumentation {
         if(!event.alarm||event.retries!=2||event.interval!=7)throw new AssertionError("Alarm settings");
         Alerts.post(c,event,0);
         String key=Alerts.PREFIX+event.token();
+        android.service.notification.StatusBarNotification shown=null;
+        for(int wait=0;wait<30&&shown==null;wait++){
+            Thread.sleep(100);
+            for(android.service.notification.StatusBarNotification n:c.getSystemService(NotificationManager.class).getActiveNotifications())
+                if(key.equals(n.getTag()))shown=n;
+        }
+        if(shown==null||shown.getNotification().actions.length!=3||!shown.isOngoing())
+            throw new AssertionError("Missing persistent alarm controls");
         Intent action=new Intent().putExtra("key",key);
         Alerts.handle(c,action.putExtra("op","snooze"));
         JSONObject state=Alerts.current(c,key);
@@ -144,9 +152,20 @@ public final class WidgetChecks extends Instrumentation {
         if(Alerts.current(c,key)!=null||Store.done(Store.items(Store.data(c)).get(1),today))throw new AssertionError("Dismissed task completed");
         Alerts.post(c,event,2);
         if(Alerts.current(c,key).optLong("next")!=0)throw new AssertionError("Retry past limit");
+        Alerts.retry(c,Alerts.current(c,key).optLong("quietAt")+1);
+        if(Alerts.current(c,key).has("quietAt"))throw new AssertionError("Alarm did not quiet");
         Alerts.handle(c,action.putExtra("op","complete"));
         Alerts.handle(c,action);
         if(!Store.done(Store.items(Store.data(c)).get(1),today)||!Clock.entries(c,today).isEmpty())throw new AssertionError("Complete is not idempotent");
+        LocalDate recent=java.time.LocalDateTime.now().minusMinutes(1).toLocalDate();
+        String stamp=java.time.LocalTime.now().minusMinutes(1).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        JSONObject missed=item("Recovery","task").put("repeat","once").put("start",recent.toString()).put("time",stamp).put("alarm",true);
+        JSONObject recovered=Store.data(c);recovered.getJSONArray("items").put(missed);
+        Store.write(c,recovered.toString());
+        Store.prefs(c).edit().putLong("nextAlarm",System.currentTimeMillis()-125000).commit();
+        Clock.schedule(c);
+        if(Alerts.keys(c).isEmpty())throw new AssertionError("Overdue alarm lost on refresh");
+        for(String token:Alerts.keys(c))Alerts.cancel(c,token);
         Store.tick(c,"Laundry",today.toString(),1);
         rows.onDataSetChanged();
         for(FeedService.Entry e:rows.entries)if(e.label.contains("Laundry"))throw new AssertionError("Completed item still visible");
