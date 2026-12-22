@@ -3,6 +3,11 @@ const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const bridge=window.Dawn, sheet=$('#sheet');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
+  trend:'M3 18l6-7 4 4 8-10M15 5h6v6',
+  flame:'M12 22C2 21 3 13 6 8L8 12C12 8 11 3 10 2C20 6 24 20 12 22ZM12 21Q8 19 12 14Q16 19 12 21',
+  cup:'M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2Q2 11 7 11M18 5h4Q22 11 17 11M12 14v6M7 21h10',
+  complete:'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M8 12l3 3 5-6',
+  bulb:'M9 17Q9 15 7 13A7 7 0 1 1 17 13Q15 15 15 17ZM10 21H14',
   search:'M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10M16 16L22 22',
   backup:'M6 18A5 5 0 0 1 5 8A7 7 0 0 1 19 9A4.5 4.5 0 0 1 18 18M12 10V21M8 17L12 21 16 17',
   plus:'M12 4v16M4 12h16', minus:'M5 12h14',close:'M5 5l14 14M5 19L19 5',check:'M4 12l5 5L20 6',
@@ -103,7 +108,7 @@ function card(x,k){
   const m=x.kind==='measure',w=mode==='Weekly',s=stats(x,today(),p.first),list=range(weekStart(k,p.first),7);
   const info=(s.current+' '+(x.kind==='week'?'wk':'day')+' streak')+(w?'  ·  '+weekly(x,k,p.first)+'/'+(x.kind==='week'?x.goal:list.filter(d=>due(x,d)).length)+' days':'')+(m?'  ·  '+value(x,k)+' / '+x.goal+' '+esc(x.unit):'')+(log(x,k).skip?' · Rest':'');
   return `<section class="card routine" style="--c:${x.color}"><div class="row">
-    ${btn('detail:'+x.id+':'+k,`<span class="badge">${esc(x.icon)}</span><span class="grow"><h3>${esc(x.name)}</h3><small>♨  ${info}</small></span>`,'bare grow left')}
+    ${btn('detail:'+x.id+':'+k,`<span class="badge">${esc(x.icon)}</span><span class="grow"><h3>${esc(cleanName(x))}</h3><small>♨  ${info}</small></span>`,'bare grow left')}
     ${w?'':m?btn('amount:'+x.id+':'+k,svg('edit'),'bare tool','Set amount')+tick(x,k):tick(x,k)}
     ${btn('edit:'+x.id,'⋮','bare more','Edit '+x.name)}</div>
     ${w||m?`<div class="week logweek">${list.map(d=>btn('quick:'+x.id+':'+d,`<span>${dow(d).slice(0,2)}</span><b>${m?value(x,d)||'–':done(x,d)?'✓':log(x,d).skip?'–':''}</b>`,(done(x,d)?'yes ':'')+(d===today()?'now ':d>today()?'later':''),fmt(d))).join('')}</div>`:heat(x,k,true)}
@@ -128,7 +133,7 @@ function plan(){
     if(start>last)html+=gap(last,start);
     if(current<start){html+=marker;marker=''}
     html+=`<div class="event" style="--c:${x.color}"><small>${x.time}</small><span class="badge">${esc(x.icon)}</span>
-    ${btn((habit(x)?'detail:':'edit:')+x.id+':'+day,`<span><small>${x.time} – ${hm(end)} · ${x.duration} min${start<occupied?' · Overlap':''}</small><h3 class="${done(x,day)?'strike':''}">${esc(x.name)}</h3></span>`,'bare grow left')}
+    ${btn((habit(x)?'detail:':'edit:')+x.id+':'+day,`<span><small>${x.time} – ${hm(end)} · ${x.duration} min${start<occupied?' · Overlap':''}</small><h3 class="${done(x,day)?'strike':''}">${esc(cleanName(x))}</h3></span>`,'bare grow left')}
     ${tick(x,day,'circle')}</div>`;
     last=Math.max(last,end);occupied=Math.max(occupied,end);
   }
@@ -185,7 +190,7 @@ function render(){
   const title=day===today()?t('today')+', '+fmt(day):dow(day)+', '+fmt(day);
   $('#app').innerHTML=`<div class="between head">${btn('today',title,'bare grow left dateTitle')+icon('tab:insights','insights','Insights')+icon('backup','backup','Local backup')+icon('settings','settings',t('settings'))}</div><div class="stack">${({habits:home,plan,tasks,insights})[tab]()}</div>`;
   $('nav').innerHTML=tab==='insights'?'':`<div class="dock">${['habits','plan','tasks'].map(n=>btn('tab:'+n,svg(n)+(n===tab?t(n):''),n===tab?'current':'',t(n))).join('')}</div>${btn('add',svg(tab==='tasks'?'edit':tab==='plan'?'clock':'plus'),'add hot',t('add'))}`;
-  if(tab==='insights')$('.dateTitle').outerHTML=btn('tab:habits',svg('left')+' Analytics','bare grow left');
+  if(tab==='insights')$('.head').innerHTML='<div class="reportTitle">'+svg('trend')+' Analytics</div>'+icon('tab:habits','close','Close analytics');
 }
 
 const field=(id,title,v='',type='text',attrs='')=>`<label>${esc(title)}<input type="${type}" id="${id}" value="${esc(v)}" ${attrs}></label>`;
@@ -321,35 +326,50 @@ function detail(x,k){
   <h3>Activity</h3>${Object.keys(x.logs).sort().reverse().filter(d=>log(x,d).n||done(x,d)||log(x,d).skip||value(x,d)).map(d=>btn('detail:'+x.id+':'+d,`<span>${fmt(d,{day:'numeric',month:'short',year:'numeric'})} · ${log(x,d).skip?'Rest':x.kind==='measure'?value(x,d)+' '+esc(x.unit):done(x,d)?'Done':'Note'}<small>${esc(log(x,d).n)}</small></span>`,'left')).join('')}
   <small>Started ${esc(x.start)}</small></div>`);
 }
-function bars(values,labels,max=100){
-  return `<div class="bars">${values.map((v,i)=>`<div title="${v}"><i style="height:${Math.max(1,85*v/(max||1))}%"></i><small>${esc(labels[i]??'')}</small></div>`).join('')}</div>`;
+const cleanName=x=>x.icon?(x.name.split(x.icon).join('').trim()||x.name):x.name;
+function cycle(delta){
+  const a=habits(),i=Math.max(0,a.findIndex(y=>y.id===focus));
+  if(a.length){focus=a[(i+delta+a.length)%a.length].id;render()}
+}
+function bars(values,labels,max=100,suffix=''){
+  return `<div class="bars">${values.map((v,i)=>`<div class="${v&&v===Math.max(...values)?'highest':''}"><span>${v}${suffix}</span><i style="height:${Math.max(1,68*v/(max||1))}%"></i><small>${esc(labels[i]??'')}</small></div>`).join('')}</div>`;
 }
 function insights(){
   const a=habits();if(!a.length)return empty('Add a habit to see your progress.','new:build','New habit');
-  const x=a.find(x=>x.id===focus)||a[0],s=stats(x,today(),p.first),w=x.kind==='week';
+  const x=a.find(x=>x.id===focus)||a[0],s=stats(x,today(),p.first),w=x.kind==='week',index=a.indexOf(x);
   const ks=range(add(today(),1-period),period),eligible=d=>due(x,d)&&!log(x,d).skip;
-  const rates=ks.map(k=>{
-    const arr=range(add(k,-6),7).filter(eligible);return pct(arr.filter(d=>done(x,d)).length,arr.length);
-  });
   const wd=range(weekStart(today(),p.first),7),scores=wd.map(k=>pct(...s.days[weekday(k)]));
-  const months=Object.keys(s.history).slice(-12),counts=months.map(k=>s.history[k]);
+  const high=scores.indexOf(Math.max(...scores)),best=fmt(wd[high],{weekday:'long'});
+  const months=Object.keys(s.history).slice(-6),counts=months.map(k=>s.history[k]);
   const completed=ks.filter(d=>eligible(d)&&done(x,d)).length,scheduled=ks.filter(eligible).length;
   const previous=ks.map(d=>add(d,-period)).filter(eligible),diff=pct(completed,scheduled)-pct(previous.filter(d=>done(x,d)).length,previous.length);
-  return `${select('focus','Habit',x.id,Object.fromEntries(a.map(y=>[y.id,y.icon+' '+y.name])))}
-  <div class="grid trio">${[s.current,s.best,s.hits].map((v,i)=>`<div class="card"><div class="metric">${v}</div><small>${['Current','Best','Check-ins'][i]}</small></div>`).join('')}</div>
-  <div class="card stack" style="--c:${x.color}"><h3>${w?'Streaks in weeks':'Streaks in scheduled days'}</h3>
-  ${heat(x,today())}<small>21 weeks · ${s.hits} of ${s.total} scheduled days checked in${x.kind==='measure'?' · '+num(s.amount)+' '+esc(x.unit):''}</small>
-  ${btn('detail:'+x.id+':'+today(),'Open calendar and journal')}</div>
-  <div class="card stack"><h3>Completion trend</h3>${tabs('period',['7d','30d','90d'],period+'d')}
-  <div class="pulse">${completed} of ${scheduled} scheduled days in the last ${period} days${previous.length&&scheduled?' · '+(diff>0?'+':'')+diff+' percentage points vs. prior period':''}</div>
-  <small>Rolling seven-day rate · ${rates.at(-1)}% now</small>
-  <svg viewBox="0 0 300 100" style="width:100%;height:100px" preserveAspectRatio="none"><path d="M0 5H300M0 50H300M0 95H300" stroke="var(--line)"/><polyline points="${rates.map((v,i)=>i*300/(period-1)+','+(95-v*.9)).join(' ')}" fill="none" stroke="${x.color}" stroke-width="3"/></svg>
-  <div class="between"><small>${fmt(ks[0])}</small><small>${fmt(today())}</small></div></div>
-  <div class="card stack"><h3>By weekday</h3>${bars(scores,wd.map(d=>dow(d).slice(0,2)))}<small>${s.hits?'Highest rate · '+dow(wd[scores.indexOf(Math.max(...scores))])+' at '+Math.max(...scores)+'%':'No completions yet'}</small></div>
-  <div class="card stack"><h3>Monthly check-ins</h3>${bars(counts,months.map(k=>k.slice(-2)),Math.max(1,...counts))}<small>${months.map(k=>k+' · '+s.history[k]).join('   /   ')}</small></div>
-  <div class="card stack"><h3>Streak history</h3>${s.runs.slice().reverse().map(r=>`<div class="between"><small>${r.start} – ${r.last}</small><b>${r.run} ${w?'wk':'d'}</b></div>`).join('')||'<small>Your first check-in starts a streak.</small>'}</div>`;
+  const points=ks.map((k,i)=>[i*300/(period-1),95-90*Math.min(1,value(x,k)/target(x))]);
+  const path=points.map(pair=>pair.join(',')).join(' ');
+  const unit=w?'week':'day',length=n=>n+' '+unit+(n===1?'':'s');
+  const insight=(symbol,headline,caption)=>`<div class="row"><span class="mini">${svg(symbol)}</span><div class="grow"><b>${esc(headline)}</b><small>${esc(caption)}</small></div></div>`;
+  return `<div class="report stack">
+    <div class="between switcher">${a.length>1?icon('cycle:-1','left','Previous habit'):''}
+    ${btn('pickHabit',`<span>${esc(x.icon)}</span><b>${esc(cleanName(x))}</b>⌄`,'bare grow','Choose habit')}
+    ${a.length>1?icon('cycle:1','right','Next habit'):''}</div>
+    <div class="dots">${index+1} of ${a.length} ${a.length<=10?a.map((y,i)=>`<i class="${index===i?'here':''}"></i>`).join(''):''}</div>
+    <div class="grid trio">${[s.current,s.best,s.hits].map((v,i)=>`<div class="score" style="--tone:${['#ff9e62','#f2cc48','#63d58a'][i]}">${svg(['flame','cup','complete'][i])}<strong>${v}</strong><small>${['Current streak','Best streak','Completions'][i]}</small><span>${[length(s.best-s.current+1)+' to beat',w?'Weeks':'Days',s.total?pct(s.hits,s.total)+'% overall':'No history'][i]}</span></div>`).join('')}</div>
+    <section class="panel summary stack">
+      <h3>${svg('bulb')} Insights</h3>
+      ${insight('flame',s.current?length(s.current)+' in a row':'Start a streak',s.current&&s.best===s.current?'You’re at your longest streak.':length(s.best-s.current+1)+' to set a new record.')}
+      ${insight('plan',s.hits?best+' leads':'Weekday patterns',s.hits?scores[high]+'% completed on '+best+' · '+s.days[weekday(wd[high])].join(' of ')+' scheduled.':'Check in to compare days.')}
+      ${insight('complete',scheduled?pct(completed,scheduled)+'% over '+period+' days':'No scheduled days',completed+' of '+scheduled+' checked in'+(previous.length&&scheduled?' · '+(diff>0?'+':'')+diff+' pp vs. prior period.':'.'))}
+    </section>
+    <section class="panel stack">
+      <div class="between trend"><h3>${svg('trend')} Completion trend</h3>${tabs('period',['7d','30d','90d'],period+'d')}</div>
+      <small>${x.kind==='measure'?'Daily target reached · '+num(s.amount)+' '+esc(x.unit)+' logged overall':'Daily check-ins · '+completed+' completed'}</small>
+      <svg class="lineChart" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Daily goal progress"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><path d="M0 5H300M0 50H300M0 95H300" stroke="var(--line)"/><polygon points="0,100 ${path} 300,100" fill="url(#fade)"/><polyline points="${path}" stroke-linejoin="round" fill="none" stroke="var(--accent)" stroke-width="2.4"/></svg>
+      <div class="between"><small>${fmt(ks[0])}</small><small>${fmt(ks[Math.floor(period/2)])}</small><small>${fmt(today())}</small></div>
+    </section>
+    <section class="panel stack"><div class="between"><h3>${svg('insights')} Best days</h3>${s.hits?`<span class="best">★  ${best}</span>`:''}</div><small>Completion rate by weekday</small>${bars(scores,wd.map(d=>dow(d).slice(0,2)),100,'%')}</section>
+    <section class="panel stack" style="--c:${x.color}"><h3>${svg('plan')} History</h3>${heat(x,today())}${btn('detail:'+x.id+':'+today(),'Calendar and journal','ghost')}</section>
+    <section class="panel stack"><h3>${svg('flame')} Streak history</h3>${s.runs.slice().reverse().map(r=>`<div class="between run"><small>${fmt(r.start)}</small><span style="width:${Math.max(20,58*r.run/s.best)}%">${length(r.run)}</span><small>${fmt(r.last)}</small></div>`).join('')||'<small>Your first check-in starts a streak.</small>'}</section>
+    <section class="panel stack"><h3>${svg('insights')} Monthly completions</h3>${bars(counts,months.map(k=>fmt(k+'-01',{month:'short'})),Math.max(1,...counts))}</section></div>`;
 }
-
 function settings(){
   const locked=bridge?.locked();
   modal(t('settings'),`<h3>Appearance</h3><div class="grid">
@@ -503,6 +523,8 @@ function act(a,b,k,j,e){
     case 'skip':{
       const was=log(x,k).skip;change(x,k,0);x.logs[k].skip=!was;if(save())detail(x,k);break;
     }
+    case 'cycle':return cycle(Number(b));
+    case 'pickHabit':return modal('Choose habit',habits().map(y=>btn('analyze:'+y.id,esc(y.icon+'  '+cleanName(y)),'left choice '+(y.id===(focus||habits()[0].id)?'active':''))).join(''));
     case 'analyze':focus=b;tab='insights';closeSheet();scrollTo(0,0);break;
     case 'period':period=parseInt(b);break;
     case 'settings':return settings();
@@ -536,7 +558,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el)return;
   const [a,b,k,j]=el.dataset.a.split(':');act(a,b,k,j,e);
 });
-document.addEventListener('change',e=>{if(e.target.id==='focus'){focus=e.target.value;render()}});
+
 document.addEventListener('input',e=>{
   if(e.target.id==='search'){search=e.target.value;const pos=e.target.selectionStart;render();$('#search').focus();$('#search').setSelectionRange(pos,pos)}
 });

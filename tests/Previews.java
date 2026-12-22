@@ -25,24 +25,36 @@ class Previews {
         String[] names={"Read","Go for a walk","Study","Wind down"};
         int[] colors={mint,0x89baff,0xc8a3fc,0xffa982};
         for(int type=0;type<4;type++){
-            int height=new int[]{366,270,155,157}[type];
+            int height=new int[]{148,244,148,155}[type];
             BufferedImage img=new BufferedImage(640,2*height,BufferedImage.TYPE_INT_ARGB);
             g=img.createGraphics();g.scale(2,2);g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-            box(0,0,320,height,36,ink);label(heads[type],16,24,14,mint);label("Next  ›",255,24,13,grey);
-            int count=type==0?3:type==1?4:1;
+            box(0,0,320,height,36,ink);if(type!=1){label(heads[type],16,24,14,mint);label("Next  ›",255,24,13,grey);}
+            int count=type==1?4:1;
             for(int i=0;i<count;i++){
                 int c=colors[i],y=35+i*(type==1?56:108);
-                box(9,y,302,type==1?52:type==3?114:100,18,0x242427);
+                if(type==1){
+                    int mid=35+i*58;
+                    box(32,mid-29,2,58,0,0x404048);
+                    box(15,mid-18,36,36,36,i==0?mint:0x313138);
+                    g.setColor(new Color(i==0?ink:c));g.setStroke(new BasicStroke(2));
+                    g.drawOval(25,mid-8,16,16);g.drawLine(33,mid-5,33,mid);g.drawLine(33,mid,37,mid+2);
+                    label(new String[]{"7:00 AM – 7:30 AM","8:30 AM – 9:00 AM","12:00 PM – 1:00 PM","10:00 PM – 10:30 PM"}[i],67,mid-4,11,grey);
+                    label(names[i],67,mid+15,15,white);
+                    if(i==0){box(67,mid+10,34,1,0,white);box(272,mid-11,22,22,22,mint);label("✓",277,mid+5,14,ink);}
+                    else{g.setColor(new Color(mint));g.drawOval(272,mid-11,22,22);}
+                    continue;
+                }
+                box(9,y,302,type==3?114:100,18,0x242427);
                 label(names[i],20,y+21,15,white);
                 label(type==1?new String[]{"07:00","08:30","12:00","22:00"}[i]:type==2?"Week total   84 pages":"Streak   "+(14-i*3)+" days",20,y+37,11,grey);
                 if(type==2){label("−",222,y+28,21,0xf78d81);label("+ 1",262,y+28,18,mint);}
                 else if(i!=1)check(263,y+6,c);else box(263,y+6,34,34,12,0x454547);
-                if(type==3)for(int d=0;d<70;d++)box(21+d%10*28,y+45+d/10*9,25,7,4,(d*13%17)<11?c:0x404043);
+                if(type==3)for(int d=0;d<147;d++)box(65+d/7*9,y+45+d%7*9,8,8,3,(d*13%17)<11?c:0x404043);
                 if(type==0||type==2)for(int d=0;d<7;d++){
                     int x=20+d*40;
                     label(new String[]{"M","Tu","W","Th","F","Sa","Su"}[d],x+9,y+60,10,grey);
                     boolean hit=(d+i)%4!=0;
-                    box(x,y+65,32,26,8,hit?c:0x3e3e40);
+                    box(x+3,y+65,26,26,12,hit?c:0x3e3e40);
                     if(hit)label(type==2?""+(10+d*2):"✓",x+8,y+83,13,ink);
                 }
             }

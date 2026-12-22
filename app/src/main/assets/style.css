@@ -139,3 +139,35 @@ dialog .wizard{background:var(--bg);position:sticky;bottom:0;padding:10px 0}
 #sheet .preview{margin:12px auto;width:76px;height:76px;border-radius:50%;font-size:33px;display:grid;place-items:center}
 @media(max-width:360px){.routine{padding:10px}.planbar .round,.planbar .tool{width:27px}.planbar .chip{padding:5px}.logweek{gap:4px}.head .round{width:34px}.event{gap:7px}}
 
+
+.reportTitle{display:flex;gap:9px;align-items:center;position:absolute;left:50%;transform:translateX(-50%);font-size:18px;font-weight:600}
+.reportTitle svg,.report h3 svg{color:var(--accent)}.head .reportTitle+button{margin-left:auto;color:var(--muted)}
+.report.stack{gap:18px;padding:0 2px}.switcher{min-height:48px}.switcher .round{background:none;color:var(--muted)}
+.switcher .grow{gap:12px;font-size:15px}.switcher .grow span{font-size:21px}.switcher b{min-width:0;overflow-wrap:anywhere}
+.choice{min-height:48px;padding-inline:16px}.choice.active{background:color-mix(in srgb,var(--accent) 16%,var(--panel));border:1px solid var(--accent)}
+.dots{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:11px;margin-top:-12px}
+.dots i{width:6px;height:6px;border-radius:8px;background:var(--line)}.dots i:first-of-type{margin-left:7px}.dots .here{width:18px;background:var(--accent)}
+.report .trio{gap:8px}
+.score{display:flex;flex-direction:column;align-items:center;border-radius:17px;gap:5px;padding:14px 3px;min-width:0;text-align:center;background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 14%,var(--bg)),color-mix(in srgb,var(--tone) 4%,var(--bg)));border:1px solid color-mix(in srgb,var(--tone) 26%,var(--bg))}
+.score strong{font-size:25px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+.score svg,.score span{color:var(--tone)}.score span{font-size:10px;font-weight:550}
+.panel{padding:18px;border-radius:20px;background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 3%,var(--bg)),var(--bg));border:1px solid color-mix(in srgb,var(--accent) 12%,var(--bg))}
+.report .panel h3{display:flex;align-items:center;gap:8px;text-transform:uppercase;font-size:12px;letter-spacing:1px;font-weight:600}
+.summary{background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 12%,var(--bg)),var(--bg));gap:16px}
+.summary h3{border-bottom:1px solid var(--line);padding-bottom:13px}
+.summary b{font-size:14px;font-weight:550}.summary small{margin-top:3px;font-size:12px;line-height:1.5}
+.mini{display:grid;place-items:center;width:33px;height:33px;background:color-mix(in srgb,currentColor 12%,transparent);color:var(--accent);border-radius:10px;flex:none}
+.summary .row:nth-of-type(1) .mini{color:#ffac6a}.summary .row:last-child .mini{color:#c493ff}.mini svg{width:18px}
+.trend{flex-wrap:wrap}.trend .tabs{border:0;background:var(--panel);border-radius:9px;padding:3px}
+.trend .tabs button{min-height:26px;min-width:32px;padding:3px 6px;border-radius:7px;font-size:11px}
+.trend .tabs .active{background:color-mix(in srgb,var(--accent) 18%,var(--panel))}.trend .tabs button:after,.trend .tabs button:before{display:none}
+.lineChart{height:130px;width:100%}.best{font-size:11px;border-radius:8px;padding:4px 9px;background:#55c77822;color:var(--accent)}
+.report .bars{height:128px;gap:6px}.report .bars i{background:linear-gradient(#366246,#192e22);border-radius:6px}
+.report .bars .highest i{background:linear-gradient(var(--accent),#368558);box-shadow:0 3px 13px #55c77830}
+.report .bars span{font-size:10px;color:var(--muted);margin-bottom:6px}
+.report .highest span,.report .highest small{color:var(--accent)}.run span{text-align:center;background:#55c77833;padding:5px 2px;border-radius:7px;font-size:11px}
+body[data-theme=paper] :is(.score span,.score svg,.mini,.best,.report .highest span,.report .highest small,.reportTitle svg,.report h3 svg,.trend .active,.tabs .active,.tool,.gap .chip,.planbar .chip){color:#207044}
+body[data-theme=paper] .report .bars i{background:#9bcbac}body[data-theme=paper] .report .bars .highest i{background:#268557}
+body[data-theme=paper] .empty{color:#454645}
+@media(max-width:360px){.panel{padding:13px}.report .panel h3{font-size:11px;letter-spacing:.4px}.score small{font-size:10px}.report .bars{gap:3px}.report .bars span{font-size:9px}}
+

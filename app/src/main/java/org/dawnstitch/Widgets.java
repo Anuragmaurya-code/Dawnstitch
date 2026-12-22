@@ -83,13 +83,22 @@ public class Widgets extends AppWidgetProvider {
         }
         return b;
     }
-    static Bitmap timelineIcon(int color,boolean checked){
+    static Bitmap timelineIcon(int color,boolean checked,String symbol){
         Bitmap b=Bitmap.createBitmap(80,108,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(b);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(checked?color:0xff303137);
         int y=checked?4:18;
         canvas.drawRoundRect(4,y,76,108-y,36,36,p);
+        p.setColor(checked?0xff143223:color);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTextSize(34);
+        float width=p.measureText(symbol);
+        if(width>56)p.setTextSize(34*56/width);
+        if(symbol.isEmpty()){
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);
+            canvas.drawCircle(40,54,17,p);canvas.drawLine(40,43,40,54,p);canvas.drawLine(40,54,49,59,p);
+        }else canvas.drawText(symbol,40,54-(p.descent()+p.ascent())/2,p);
         return b;
     }
     static String displayName(JSONObject x){
@@ -100,6 +109,7 @@ public class Widgets extends AppWidgetProvider {
         java.time.LocalTime start=java.time.LocalTime.parse(x.optString("time"));
         int duration=x.optInt("duration");
         java.time.format.DateTimeFormatter f=java.time.format.DateTimeFormatter.ofPattern("h:mm a",Locale.ENGLISH);
+        if(x.optString("kind").equals("measure"))return f.format(start)+" · "+duration+" min";
         return f.format(start)+" – "+f.format(start.plusMinutes(duration))+"  ·  "+duration+" min";
     }
     static Bitmap grid(JSONObject x,LocalDate start,int color){
@@ -182,8 +192,8 @@ public class Widgets extends AppWidgetProvider {
             RemoteViews r=new RemoteViews(c.getPackageName(),agenda?R.layout.agenda_row:R.layout.row);
             String name=displayName(x);
             if(agenda){
-                r.setImageViewBitmap(R.id.rail,timelineIcon(color,hit));
-                r.setTextViewText(R.id.symbol,x.optString("icon"));
+                r.setImageViewBitmap(R.id.rail,timelineIcon(color,hit,x.optString("icon")));
+                r.setContentDescription(R.id.symbol,"Open Dawnstitch");
                 android.text.SpannableString title=new android.text.SpannableString(name);
                 if(hit)title.setSpan(new android.text.style.StrikethroughSpan(),0,title.length(),0);
                 r.setTextViewText(R.id.label,title);
@@ -191,6 +201,7 @@ public class Widgets extends AppWidgetProvider {
                 r.setOnClickPendingIntent(R.id.symbol,open);
             }else{
                 r.setTextViewText(R.id.label,x.optString("icon")+"  "+name);
+                if(compact)r.setInt(R.id.tile,"setBackgroundColor",Color.TRANSPARENT);
                 if(h<125){
                     int pad=(int)(2*c.getResources().getDisplayMetrics().density);
                     r.setViewPadding(R.id.tile,3*pad,pad,3*pad,pad);
@@ -217,7 +228,10 @@ public class Widgets extends AppWidgetProvider {
                 r.setContentDescription(R.id.undo,"Subtract from "+x.optString("name"));
                 r.setOnClickPendingIntent(R.id.undo,action(c,cls,id,item,day,-1));
             }
-            if(compact&&pages>1)r.setOnClickPendingIntent(R.id.info,action(c,cls,id,"",day,1));
+            if(compact&&pages>1){
+                r.setOnClickPendingIntent(R.id.info,action(c,cls,id,"",day,1));
+                if(!agenda)r.setTextViewText(R.id.sub,summary+"   ·   "+(page+1)+"/"+pages+" ›");
+            }
             if(history){
                 r.setViewVisibility(R.id.chart,0);
                 r.setImageViewBitmap(R.id.chart,grid(x,start,color));
