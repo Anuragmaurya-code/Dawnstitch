@@ -92,6 +92,68 @@ public final class WidgetChecks extends Instrumentation {
         try{factory.onDataSetChanged();if(factory.getCount()!=0)throw new AssertionError("Lock exposed plans");}
         finally{Store.prefs(c).edit().remove("lock").commit();}
     }
+    private void dashboardAndAlarms() throws Exception {
+        JSONObject task=item("Laundry","task").put("undated",true).put("repeat","once");
+        JSONObject timed=item("Study","task").put("alarm",true).put("interval",7).put("retries",2).put("repeat","once");
+        JSONObject habit=item("Read","measure").put("icon","📖");
+        JSONObject data=new JSONObject().put("settings",new JSONObject().put("first",1).put("snapshots",true))
+            .put("items",new JSONArray().put(task).put(timed).put(habit));
+        Store.write(c,data.toString());
+        Snapshots.keep(c,data.toString());
+        if(!Snapshots.get(c,(int)(today.toEpochDay()%7)).equals(data.toString()))throw new AssertionError("Missing daily copy");
+        FeedService.Rows rows=new FeedService.Rows(c);
+        rows.dashboardId=123;
+        rows.onDataSetChanged();
+        boolean late=false,progress=false;
+        for(int i=0;i<rows.getCount();i++){
+            FeedService.Entry e=rows.entries.get(i);
+            if(e.label.contains("Laundry")&&e.late)late=true;
+            if(e.label.contains("Read")&&e.progress>=0)progress=true;
+        }
+        if(!late||!progress)throw new AssertionError("Dashboard missing undated task or habit bar");
+        runOnMainSync(()->{
+            RemoteViews panel=new RemoteViews(c.getPackageName(),R.layout.schedule);
+            panel.setTextViewText(R.id.dateTitle,"☰  Today");
+            RemoteViews.RemoteCollectionItems.Builder list=new RemoteViews.RemoteCollectionItems.Builder();
+            for(int i=0;i<rows.getCount();i++)list.addItem(i,rows.getViewAt(i));
+            panel.setRemoteAdapter(R.id.feed,list.build());
+            View view=panel.apply(c,new android.appwidget.AppWidgetHostView(c));
+            float dp=c.getResources().getDisplayMetrics().density;
+            view.measure(View.MeasureSpec.makeMeasureSpec((int)(280*dp),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec((int)(380*dp),View.MeasureSpec.EXACTLY));
+            view.layout(0,0,view.getMeasuredWidth(),view.getMeasuredHeight());
+            android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(view.getWidth(),view.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+            view.draw(new android.graphics.Canvas(image));
+            try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(c.getExternalFilesDir(null),"Dashboard.png"))){
+                image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
+            }catch(Exception ex){throw new RuntimeException(ex);}
+        });
+        Store.prefs(c).edit().putBoolean("lock",true).commit();
+        try{rows.onDataSetChanged();if(rows.getCount()!=0)throw new AssertionError("Locked dashboard leaked data");}
+        finally{Store.prefs(c).edit().remove("lock").commit();}
+        Clock.channels(c);
+        Clock.Entry event=Clock.entries(c,today).get(0);
+        if(!event.alarm||event.retries!=2||event.interval!=7)throw new AssertionError("Alarm settings");
+        Alerts.post(c,event,0);
+        String key=Alerts.PREFIX+event.token();
+        Intent action=new Intent().putExtra("key",key);
+        Alerts.handle(c,action.putExtra("op","snooze"));
+        JSONObject state=Alerts.current(c,key);
+        if(state==null||state.optLong("next")-System.currentTimeMillis()<410000)throw new AssertionError("Snooze interval");
+        Alerts.retry(c,state.optLong("next")+1);
+        Alerts.handle(c,action.putExtra("op","dismiss"));
+        if(Alerts.current(c,key)!=null||Store.done(Store.items(Store.data(c)).get(1),today))throw new AssertionError("Dismissed task completed");
+        Alerts.post(c,event,2);
+        if(Alerts.current(c,key).optLong("next")!=0)throw new AssertionError("Retry past limit");
+        Alerts.handle(c,action.putExtra("op","complete"));
+        Alerts.handle(c,action);
+        if(!Store.done(Store.items(Store.data(c)).get(1),today)||!Clock.entries(c,today).isEmpty())throw new AssertionError("Complete is not idempotent");
+        Store.tick(c,"Laundry",today.toString(),1);
+        rows.onDataSetChanged();
+        for(FeedService.Entry e:rows.entries)if(e.label.contains("Laundry"))throw new AssertionError("Completed item still visible");
+        Store.prefs(c).edit().putBoolean("expanded123",true).commit();
+        rows.onDataSetChanged();
+        if(!rows.entries.stream().anyMatch(e->e.label.contains("Laundry")))throw new AssertionError("Expand complete");
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();
         c=getTargetContext();today=LocalDate.now();
@@ -126,6 +188,7 @@ public final class WidgetChecks extends Instrumentation {
             }
             if(Widgets.TYPES.length!=5)throw new AssertionError("Unexpected widget count");
             checkFeed();
+            dashboardAndAlarms();
             result.putString("stream","WIDGET_CHECKS_PASSED");
         }catch(Throwable error){
             result.putString("stream",android.util.Log.getStackTraceString(error));
