@@ -8,9 +8,9 @@
 
 ## Try the preview
 
-[Download Dawnstitch 0.2.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.2.0-preview/Dawnstitch-0.2.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.2.0-preview)
+[Download Dawnstitch 0.3.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.3.0-preview/Dawnstitch-0.3.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.3.0-preview)
 
-**Moving from 0.1.0** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
+**Moving from 0.1.0 or 0.2.0** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
 
 Android 9 or later with a current Android System WebView. This is a development preview. Back up locally before updating or uninstalling. Each automatic build uses a temporary development signing key. A different build may require uninstalling the previous copy first. Uninstalling deletes app data.
 
@@ -21,14 +21,25 @@ Android 9 or later with a current Android System WebView. This is a development 
 5. In **Tasks → Timeline**, use the circle beside an earlier task to complete it. Tap **Completed** under its date to reopen it. Use the date in the header to jump to an older day.
 6. Use **Settings → Export backup** to save a JSON copy. CSV exports are for analysis. Restore uses JSON and replaces current data after confirmation.
 
+### Analytics
+
+<p align="center"><img src="docs/analytics.png" width="320" alt="Analytics with habit switcher, streaks and completion trend"></p>
+
+Tap the chart in the header. Use the arrows to switch habits, or tap the habit name to choose from your list. Compare 7, 30 or 90 days and scroll down for weekday rates, the activity grid and streak history.
+
 ### Check-ins from the launcher
+
+<p align="center"><img src="docs/Agenda280.png" width="44%" alt="Compact daily timeline"> <img src="docs/History160.png" width="44%" alt="Habit history with square cells"></p>
+<p align="center"><img src="docs/Habits320.png" width="44%" alt="All habits and weekly check-ins"> <img src="docs/Progress110.png" width="44%" alt="Measured progress with step controls"></p>
+
+These are Android emulator captures. The panel fits its contents. Android still reserves the launcher cells you selected. If you have a single habit, choose a short widget or long-press and resize it to free the remaining cells.
 
 - **All habits** shows scheduled habits. Tap the large circle to check in today or tap one of the seven day tiles to update that date.
 - **Plan timeline** lists timed blocks in order. Notes have no completion button.
 - **Habit progress** shows a measured goal. Use plus and minus to change today's amount by your chosen step. Day tiles add one step to that day.
-- **Habit card** displays a ten-week activity grid and today's action.
+- **Habit card** displays a 21-week activity grid and today's action.
 
-If there is more than one page, tap the page counter. On short single-habit widgets, tap the habit name to cycle. Enabling device lock hides content and disables launcher check-ins.
+If there is more than one page, tap the page counter. On compact widgets, tap the habit name to cycle. Enabling device lock hides content and disables launcher check-ins.
 
 ## What's inside
 
