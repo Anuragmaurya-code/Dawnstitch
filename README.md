@@ -8,9 +8,9 @@
 
 ## Try the preview
 
-[Download Dawnstitch 0.3.1 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.3.1-preview/Dawnstitch-0.3.1-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.3.1-preview)
+[Download Dawnstitch 0.3.2 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.3.2-preview/Dawnstitch-0.3.2-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.3.2-preview)
 
-**Moving from 0.3.0 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
+**Moving from 0.3.1 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
 
 Android 9 or later with a current Android System WebView. This is a development preview. Back up locally before updating or uninstalling. Each automatic build uses a temporary development signing key. A different build may require uninstalling the previous copy first. Uninstalling deletes app data.
 
@@ -30,9 +30,9 @@ Tap the chart in the header. Use the arrows to switch habits, or tap the habit n
 ### Check-ins from the launcher
 
 <p align="center"><img src="docs/Agenda300.png" width="44%" alt="Compact daily timeline"> <img src="docs/History160.png" width="44%" alt="Habit history with square cells"></p>
-<p align="center"><img src="docs/Habits320.png" width="44%" alt="All habits and weekly check-ins"> <img src="docs/Progress110.png" width="44%" alt="Measured progress with step controls"></p>
+<p align="center"><img src="docs/Habits165.png" width="44%" alt="All habits and weekly check-ins"> <img src="docs/Progress110.png" width="44%" alt="Measured progress with step controls"></p>
 
-These are Android emulator captures. The panel fits its contents. Android still reserves the launcher cells you selected. If you have a single habit, choose a short widget or long-press and resize it to free the remaining cells.
+These Android emulator captures show the full widget panel. Rows share the available height. Long-press and resize to free launcher cells. In very short layouts the widget keeps the check-in control and hides the day strip or chart. Your launcher controls grid sizes and outer margins.
 
 - **All habits** shows scheduled habits. Tap the large circle to check in today or tap one of the seven day tiles to update that date.
 - **Plan timeline** spaces out consecutive blocks. Short widgets show fewer rows per page. Tap a title to cycle pages when the page counter is hidden. Notes have no completion button.
@@ -56,7 +56,7 @@ If there is more than one page, tap the page counter. On compact widgets, tap th
 
 ### How progress works
 
-A missed scheduled day breaks a daily streak. Today stays open until midnight. Rest days and unscheduled days are excluded. A weekly goal counts distinct completed days, and its streak counts weeks. Changing the schedule, week start or target recalculates statistics from the stored logs.
+A missed scheduled day breaks a daily streak, including gaps between backfilled check-ins before the original start date. Today stays open until midnight. Rest days and unscheduled days are excluded. A weekly goal counts distinct completed days, and its streak counts weeks. Changing the schedule, week start or target recalculates statistics from the stored logs.
 
 ### Preview limits
 
