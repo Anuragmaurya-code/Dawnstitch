@@ -8,9 +8,9 @@
 
 ## Try the preview
 
-[Download Dawnstitch 0.4.1 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.4.1-preview/Dawnstitch-0.4.1-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.4.1-preview)
+[Download Dawnstitch 0.5.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.5.0-preview/Dawnstitch-0.5.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.5.0-preview)
 
-**Moving from 0.4.0 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
+**Moving from 0.4.1 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
 
 Android 9 or later with a current Android System WebView. This is a development preview. Back up locally before updating or uninstalling. Each automatic build uses a temporary development signing key. A different build may require uninstalling the previous copy first. Uninstalling deletes app data.
 
@@ -20,6 +20,47 @@ Android 9 or later with a current Android System WebView. This is a development 
 4. Open **Plan** to fill a gap, copy tasks to multiple dates, share the day or import a local calendar file.
 5. In **Tasks → Timeline**, use the circle beside an earlier task to complete it. Tap **Completed** under its date to reopen it. Use the date in the header to jump to an older day.
 6. Use **Settings → Export backup** to save a JSON copy. CSV exports are for analysis. Restore uses JSON and replaces current data after confirmation.
+
+## Plan a week or a year
+
+Open **Tasks → Planner** and choose Day, Week, Month, Quarter or Year. Use the arrows to move by one period. The star filters important tasks. Make a list for each project and choose Manual sort to reorder its tasks. Edit the List field to move an item.
+
+- **Add task** opens a short form. Choose **No date** to leave something in your inbox. Use **Repeat, reminders and subtasks** for more options.
+- Tap a task title in Plan, Tasks or a widget for details. Tap its circle to complete it. Open Completed to undo. **Won’t do** skips one occurrence and keeps it separate from completed work. Reopen it from Planner.
+- Use **Reschedule** on an occurrence to move it to another day. Editing the main recurring item changes its series.
+- Choose a colour from the circular picker or enter RGB or HEX. An AMOLED theme is available in Settings.
+
+<p align="center"><img src="docs/planner.png" width="31%" alt="Weekly planner and unscheduled tasks"> <img src="docs/wheel.png" width="31%" alt="Circular colour picker"> <img src="docs/Dashboard.png" width="31%" alt="Daily dashboard widget"></p>
+
+### Daily dashboard
+
+Add **Dawnstitch · Daily dashboard** to your home screen. Tap the date to choose the task list, show or hide sections and move sections up. Each instance has its own settings. A task list filter applies to tasks. Habits remain visible across lists.
+
+- Red rows are undated or overdue. They remain open until completed or skipped. For recurring tasks, the widget looks back up to 365 days. Older dates remain available through Planner.
+- The top fraction counts today's tasks and habits plus undated tasks. Habit bars show weekly check-ins or today's measured progress.
+- Tap a circle to check in or the title to view details. Tap **Completed** to expand finished items for this week. Use **+** to add a task.
+
+### Bring your data over
+
+1. Export a Dawnstitch JSON backup and keep it outside the app. For Google exports, extract your Calendar and Tasks files from the archive on your device.
+2. Open **Settings → Import Calendar or Tasks**. Choose a Calendar ICS file or a Tasks JSON export. **Restore backup** is only for replacing the entire Dawnstitch database with a Dawnstitch backup.
+3. Check the preview, counts and warnings. Import one file at a time. Compare a recurring event, a completed task, a description and your next reminder with the originals. Keep the source until you have checked the migration.
+
+The importer reads VEVENT, VTODO and task-list JSON. Calendar events become tasks. It keeps descriptions, links and locations supplied in ICS, and preserves task notes and completion data when available. Child tasks are also listed as parent checklist entries. The checklist and separate child records can be changed independently. Re-importing a known ID skips it. This is a one-time copy with no Google sign-in or ongoing sync.
+
+Basic daily, weekly, monthly and yearly repeats, weekly weekday groups, exclusions and same-day relative alarms are supported. Complex recurrence rules can be skipped. Multi-day events use their first day. Time-zone conversions use the local time at the start of a series. Review daylight-saving changes, monthly end dates, reminder offsets and any export-specific fields. Each file and the resulting local database must fit within 16 MiB.
+
+### Set up persistent alarms
+
+1. In Settings, allow reminders, check the alarm channel and grant precise alarm access if Android offers it. On HyperOS check Background autostart and app battery restrictions. Check your alarm volume.
+2. Open a task or habit, enable Persistent alarm and choose a time. Set a snooze interval from 1 to 1,440 minutes and 0 to 20 automatic retries. Additional alarm-sound times use the same controls.
+3. Try a low-stakes reminder with your screen locked. Snooze postpones the alert. Complete logs that occurrence. Dismiss ends this alert without completing the task. App lock hides personal details and disables completion until you unlock the app. Notes have no completion action.
+4. Check **Reminder history** for the last 60 actions or posting attempts. A posting record cannot confirm that a sound was heard.
+
+The app schedules alarms with Android and rechecks them after reboot, clock changes and app launches. A ring lasts about one minute. Quiet controls are requested between rings. Recent missed alerts can be recovered within two hours. Permissions, force-stop, power saving and device audio settings can still affect delivery. Keep an independent backup alarm for time-critical reminders.
+
+Optional daily backups are private to this installation. Save preferences to enable them. The most recent save for each day occupies one of seven rotating slots. Disabling backups removes those copies. Uninstalling removes all internal copies, so export a file before switching builds.
+
 
 ### Habit editor
 
@@ -67,8 +108,8 @@ If there is more than one page, tap the page counter. On compact widgets, tap th
 | Tasks | Lists, search, recurrence, overdue items, checklists that complete and reopen the parent |
 | Insights | Calendar, activity grid, journal, current and longest streak, streak history, 7/30/90-day trends, weekday and month summaries |
 | Reminders | Local alerts, alarm sound channel, daily planning, weekly review, timed task lead time and reboot rescheduling |
-| Home screen | Scrollable agenda, All habits, Habit progress and Habit card. Use the right-hand button to log progress. Tap the page counter to cycle. On a compact card, tap the name to cycle. Habit progress requires a measured goal. |
-| Preferences | Midnight, forest, paper and system themes, accent colours, typefaces, first weekday, start tab, haptics, confetti and local audio |
+| Home screen | Daily dashboard, Scrollable agenda, All habits, Habit progress and Habit card. Use the right-hand button to log progress. Tap the page counter to cycle. On a compact card, tap the name to cycle. Habit progress requires a measured goal. |
+| Preferences | AMOLED, midnight, forest, paper and system themes, accent colours, typefaces, first weekday, start tab, haptics, confetti and local audio |
 | Privacy | Device credential gate, app-private storage, offline backups, no Internet permission |
 
 ### How progress works
@@ -77,7 +118,6 @@ A missed scheduled day breaks a daily streak, including gaps between backfilled 
 
 ### Preview limits
 
-- The calendar importer reads single events, or the first occurrence of a series. UTC is converted to local time. Other times are interpreted in the local time zone. No ongoing calendar sync.
 - Navigation and dates support English, Hindi, German and Spanish. The other copy is English. Fonts and emoji depend on the device.
 - Reminders use Android notification channels. Allow notifications and, if needed, precise alarm scheduling. Battery restrictions and Doze can delay alerts. Alarm sounds are notifications with an alarm channel.
 - Settings, logs and routines are saved as a local JSON snapshot with a 16 MiB safety limit. Backups are unencrypted. Audio file access and device lock stay on the original device.
