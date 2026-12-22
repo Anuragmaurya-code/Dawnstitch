@@ -12,7 +12,10 @@ const log = (x,k) => x.logs[k] || {};
 const value = (x,k) => log(x,k).v || 0;
 function due(x,k){
   if(habit(x)&&value(x,k)>0)return true;
-  if(k<x.start || (x.end && k>x.end)) return false;
+  return k>=x.start && (!x.end || k<=x.end) && scheduled(x,k);
+}
+// Repeat pattern independent of the visible calendar's start date.
+function scheduled(x,k){
   switch(x.repeat){
     case 'once':return k===x.start;
     case 'custom':return x.days.includes(weekday(k));
@@ -48,7 +51,12 @@ function stats(x,end,first=1){
   const limit=x.end&&x.end<end?x.end:end;
   const until=recorded.length&&recorded.at(-1)>limit?recorded.at(-1):limit;
   for(let k=since;k<=until;k=add(k,1)){
-    if(!due(x,k)||log(x,k).skip)continue;
+    if(log(x,k).skip)continue;
+    if(!due(x,k)){
+      // Backfilled dates can span missed days. Break runs without adding phantom tasks.
+      if(x.kind!=='week' && scheduled(x,k))summarize(k,false,k===end);
+      continue;
+    }
     const hit=done(x,k),month=k.slice(0,7),pair=days[weekday(k)];
     total++;hits+=+hit;amount+=value(x,k);pair[0]+=+hit;pair[1]++;
     history[month]=(history[month]||0)+Number(hit);

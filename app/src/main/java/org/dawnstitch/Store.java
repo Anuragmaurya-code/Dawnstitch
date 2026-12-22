@@ -37,6 +37,9 @@ final class Store {
         LocalDate start=LocalDate.parse(x.optString("start"));
         String end=x.optString("end");
         if(d.isBefore(start)||(!end.isEmpty()&&d.isAfter(LocalDate.parse(end))))return false;
+        return scheduled(x,d,start);
+    }
+    static boolean scheduled(JSONObject x,LocalDate d,LocalDate start){
         switch(x.optString("repeat")){
             case "once":return d.equals(start);
             case "weekly":return d.getDayOfWeek()==start.getDayOfWeek();

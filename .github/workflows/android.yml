@@ -50,7 +50,7 @@ jobs:
           name: Android-screens
           path: screens/
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Publish Android preview 0.3.1')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Publish Android preview 0.3.2')
     needs: [build, interface, emulator]
     runs-on: ubuntu-latest
     permissions:
@@ -64,10 +64,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          mv Dawnstitch.apk Dawnstitch-0.3.1-preview.apk
-          sha256sum Dawnstitch-0.3.1-preview.apk > SHA256SUMS.txt
-          gh release create v0.3.1-preview --target "$GITHUB_SHA" --prerelease \
-            --title 'Dawnstitch 0.3.1 · Android preview' \
+          mv Dawnstitch.apk Dawnstitch-0.3.2-preview.apk
+          sha256sum Dawnstitch-0.3.2-preview.apk > SHA256SUMS.txt
+          gh release create v0.3.2-preview --target "$GITHUB_SHA" --prerelease \
+            --title 'Dawnstitch 0.3.2 · Android preview' \
             --notes 'Offline habits, day planning, recurring tasks, local reminders and four widgets. Android 9+ with a current WebView. This test build uses a temporary signing key. Export a JSON backup before uninstalling or switching builds. Feedback on physical devices is welcome.' \
-            Dawnstitch-0.3.1-preview.apk SHA256SUMS.txt
-          gh release view v0.3.1-preview --json url,assets
+            Dawnstitch-0.3.2-preview.apk SHA256SUMS.txt
+          gh release view v0.3.2-preview --json url,assets

@@ -132,13 +132,15 @@ public class Widgets extends AppWidgetProvider {
             return hits+" / "+x.optInt("goal")+" days this week";
         }
         LocalDate first=LocalDate.parse(x.optString("start"));
+        LocalDate anchor=first;
         for(Iterator<String> it=x.optJSONObject("logs").keys();it.hasNext();){
             LocalDate d=LocalDate.parse(it.next());
             if(d.isBefore(first)&&Store.done(x,d))first=d;
         }
         int run=0;
         for(LocalDate d=today;!d.isBefore(first);d=d.minusDays(1)){
-            if(!Store.due(x,d)||Store.log(x,d).optBoolean("skip"))continue;
+            if(Store.log(x,d).optBoolean("skip"))continue;
+            if(!Store.due(x,d) && !(d.isBefore(anchor)&&Store.scheduled(x,d,anchor)))continue;
             if(Store.done(x,d))run++;else if(!d.equals(today))break;
         }
         return "Streak  "+run+(run==1?" day":" days");
@@ -163,20 +165,20 @@ public class Widgets extends AppWidgetProvider {
         boolean compact=history||progress||h<155;
         boolean shortRow=agenda||h<105;
         int count=history||progress?1:Math.max(1,Math.min(7,(h-(compact?10:48))/(shortRow?59:105)));
-        int rowPad=0;
+
         if(agenda){
             // Reserve a full row per entry. Use any spare height for equal gutters.
             int capacity=Math.max(1,(h-16)/66);
             compact=list.size()<=capacity || h<180;
             int available=h-(compact?16:48);
             count=Math.max(1,Math.min(7,available/66));
-            int visible=Math.max(1,Math.min(count,list.size()));
-            float density=c.getResources().getDisplayMetrics().density;
-            rowPad=(int)(density*Math.max(0,Math.min(16,(available/visible-55)/2)));
+
+
         }
-        if(compact&&!list.isEmpty()){
+        if(compact&&(!list.isEmpty()||h<110)){
             v.setViewVisibility(R.id.heading,8);
             if(!agenda)v.setViewPadding(R.id.panel,3,2,3,2);
+            else if(h<80)v.setViewPadding(R.id.panel,8,0,8,0);
         }
         int pages=(list.size()+count-1)/count,page=pages==0?0:Store.prefs(c).getInt("page"+id,0)%pages;
         v.setTextViewText(R.id.next,pages>1?(page+1)+"/"+pages+" ›":day.getDayOfMonth()+" "+day.getMonth().getDisplayName(java.time.format.TextStyle.SHORT,Locale.getDefault()));
@@ -199,7 +201,7 @@ public class Widgets extends AppWidgetProvider {
             RemoteViews r=new RemoteViews(c.getPackageName(),agenda?R.layout.agenda_row:R.layout.row);
             String name=displayName(x);
             if(agenda){
-                r.setViewPadding(R.id.info,Math.round(6*c.getResources().getDisplayMetrics().density),rowPad,0,rowPad);
+
 
                 r.setImageViewBitmap(R.id.rail,timelineIcon(color,hit,x.optString("icon")));
                 r.setContentDescription(R.id.symbol,"Open Dawnstitch");
@@ -241,11 +243,11 @@ public class Widgets extends AppWidgetProvider {
                 r.setOnClickPendingIntent(R.id.info,action(c,cls,id,"",day,1));
                 if(!agenda)r.setTextViewText(R.id.sub,summary+"   ·   "+(page+1)+"/"+pages+" ›");
             }
-            if(history){
+            if(history&&h>=105){
                 r.setViewVisibility(R.id.chart,0);
                 r.setImageViewBitmap(R.id.chart,grid(x,start,color));
                 r.setOnClickPendingIntent(R.id.chart,open);
-            }else if(!shortRow||progress){
+            }else if(!shortRow){
                 r.setViewVisibility(R.id.days,0);r.removeAllViews(R.id.days);
                 for(int i=0;i<7;i++){
                     LocalDate d=progress?start.plusDays(i):day.minusDays(6-i);

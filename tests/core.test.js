@@ -61,3 +61,24 @@ test('earlier recurring task does not affect today',()=>{
   change(x,k,1);assert(done(x,k));assert(!done(x,add(k,1)));
   checkStep(x,k,'two');assert(!done(x,k));
 });
+test('daily backfill counts consecutive days, not isolated older hits',()=>{
+ const x={...base(),start:'2026-12-22'};
+ for(const d of [10,19,21,22])change(x,'2026-12-'+d,1);
+ const s=stats(x,x.start);
+ assert.deepEqual([s.current,s.best,s.hits],[2,2,4]);
+ assert.deepEqual(s.runs.map(r=>r.run),[1,1,2]);
+ assert.equal(x.start,'2026-12-22');
+ change(x,'2026-12-20',1);
+ assert.equal(stats(x,x.start).current,4);
+ change(x,'2026-12-20',0);
+ assert.equal(stats(x,x.start).current,2);
+ x.logs['2026-12-20'].skip=true;
+ assert.equal(stats(x,x.start).current,3);
+});
+test('backfilled custom schedules respect excluded weekdays',()=>{
+ const x={...base(),repeat:'custom',days:[1,2,3,4,5]};
+ for(const d of [18,21])change(x,'2026-12-'+d,1);
+ assert.equal(stats(x,x.start).current,2);
+ change(x,'2026-12-16',1);
+ assert.equal(stats(x,x.start).current,2);
+});

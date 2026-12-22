@@ -31,7 +31,10 @@ public final class WidgetChecks extends Instrumentation {
             root.layout(0,0,root.getMeasuredWidth(),root.getMeasuredHeight());
             View panel=root.findViewById(R.id.panel);
             if(panel.getHeight()<40*density||panel.getHeight()>root.getHeight())throw new AssertionError("Invalid panel height");
-            if(height>=280&&height!=300&&panel.getHeight()>root.getHeight()*.9)throw new AssertionError("Panel fills unused rows");
+            if(panel.getHeight()!=root.getHeight()||panel.getWidth()!=root.getWidth())throw new AssertionError("Transparent launcher space");
+            LinearLayout content=root.findViewById(R.id.rows);
+            View last=content.getChildAt(content.getChildCount()-1);
+            if(last.getBottom()!=content.getHeight()||last.getHeight()<40*density)throw new AssertionError("Widget rows do not use their allocation");
             android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(root.getWidth(),panel.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
             root.draw(new android.graphics.Canvas(image));
             try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(c.getExternalFilesDir(null),cls.getSimpleName()+height+".png"))){
@@ -92,6 +95,17 @@ public final class WidgetChecks extends Instrumentation {
             click(rows.getChildAt(3).findViewById(R.id.action),3,today,1);
             inflate(Widgets.Agenda.class,155);
             if(((LinearLayout)root.findViewById(R.id.rows)).getChildCount()!=2)throw new AssertionError("Compact agenda should page");
+            JSONObject daily=item("Stretch","build");
+            for(int offset:new int[]{12,3,1,0})daily.getJSONObject("logs").put(today.minusDays(offset).toString(),new JSONObject().put("v",1));
+            Store.write(c,data.put("items",new JSONArray().put(daily)).toString());
+            for(Class<?> type:new Class<?>[]{Widgets.Habits.class,Widgets.History.class}){
+                inflate(type,165);
+                String label=((TextView)root.findViewById(R.id.sub)).getText().toString();
+                if(!"Streak  2 days".equals(label))throw new AssertionError("Wrong backfill streak: "+label);
+                inflate(type,64);
+            }
+            inflate(Widgets.Agenda.class,64);
+            inflate(Widgets.Agenda.class,320);
             result.putString("stream","WIDGET_CHECKS_PASSED");
         }catch(Throwable error){
             result.putString("stream",android.util.Log.getStackTraceString(error));
