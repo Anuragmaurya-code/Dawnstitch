@@ -8,9 +8,9 @@
 
 ## Try the preview
 
-[Download Dawnstitch 0.3.2 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.3.2-preview/Dawnstitch-0.3.2-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.3.2-preview)
+[Download Dawnstitch 0.4.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.4.0-preview/Dawnstitch-0.4.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.4.0-preview)
 
-**Moving from 0.3.1 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
+**Moving from 0.3.2 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
 
 Android 9 or later with a current Android System WebView. This is a development preview. Back up locally before updating or uninstalling. Each automatic build uses a temporary development signing key. A different build may require uninstalling the previous copy first. Uninstalling deletes app data.
 
@@ -26,6 +26,18 @@ Android 9 or later with a current Android System WebView. This is a development 
 <p align="center"><img src="docs/analytics.png" width="320" alt="Analytics with habit switcher, streaks and completion trend"></p>
 
 Tap the chart in the header. Use the arrows to switch habits, or tap the habit name to choose from your list. Compare 7, 30 or 90 days and scroll down for weekday rates, the activity grid and streak history.
+
+### Scrollable agenda
+
+<p align="center"><img src="docs/Scrollable.png" width="200" alt="Scrollable agenda with daily groups, pending tasks and timed blocks"></p>
+
+Long-press your home screen and choose **Widgets → Dawnstitch → Scrollable agenda**. You can also request it from Settings → Home screen widgets. Resize it to two columns and swipe vertically through the next 30 days, including today. Days without entries are omitted. The top date stays on today.
+
+- Tap **+** to create a task or the top date to open today's plan.
+- Tap a date heading to see that day. Tap a title for the task or habit details.
+- Tap today's circle to complete or undo a task or habit. For measured goals, **+** adds one step. Future rows open for review.
+- Tap **pending tasks** to review unfinished task occurrences from the previous 30 days.
+- Colours follow your Dawnstitch items. All-day entries come first, followed by timed blocks. No account or Google Calendar connection is needed.
 
 ### Check-ins from the launcher
 
@@ -50,7 +62,7 @@ If there is more than one page, tap the page counter. On compact widgets, tap th
 | Tasks | Lists, search, recurrence, overdue items, checklists that complete and reopen the parent |
 | Insights | Calendar, activity grid, journal, current and longest streak, streak history, 7/30/90-day trends, weekday and month summaries |
 | Reminders | Local alerts, alarm sound channel, daily planning, weekly review, timed task lead time and reboot rescheduling |
-| Home screen | All habits, Plan timeline, Habit progress and Habit card. Use the right-hand button to log progress. Tap the page counter to cycle. On a compact card, tap the name to cycle. Habit progress requires a measured goal. |
+| Home screen | Scrollable agenda, All habits, Plan timeline, Habit progress and Habit card. Use the right-hand button to log progress. Tap the page counter to cycle. On a compact card, tap the name to cycle. Habit progress requires a measured goal. |
 | Preferences | Midnight, forest, paper and system themes, accent colours, typefaces, first weekday, start tab, haptics, confetti and local audio |
 | Privacy | Device credential gate, app-private storage, offline backups, no Internet permission |
 
