@@ -101,6 +101,7 @@ function heat(x,k,interactive=false){
 }
 function tick(x,k,cls=''){
   if(x.kind==='note')return '';
+  if(!habit(x)&&refused(x,k))return btn('reopen:'+x.id+':'+k,'↶','chip','Reopen');
   const v=done(x,k),m=x.kind==='measure';
   return btn('tick:'+x.id+':'+k,m?'+'+x.step:v?svg('check'):'','tick '+cls+(v?' filled':''),m?'Add '+x.step:(v?'Undo ':'Complete ')+x.name+' '+k);
 }
@@ -126,14 +127,14 @@ function plan(){
   const now=new Date(),current=now.getHours()*60+now.getMinutes();
   let last=420,occupied=0,marker=day===today()?`<div class="moment"><b>${hm(current)}</b><i></i></div>`:'';
   const gap=(from,to)=>`<div class="gap"><small>◷  ${Math.floor((to-from)/60)?Math.floor((to-from)/60)+'h ':''}${(to-from)%60?((to-from)%60)+'m ':''}gap</small>${btn('slot:'+hm(from).replace(':','-')+':'+(to-from),'+   Plan this slot   ☷','chip ghost')}</div>`;
-  let html=week()+`<div class="row planbar">${icon('prev','left','Previous week')}${btn('today',dow(day)+', '+fmt(day),'bare grow')+icon('next','right','Next week')+icon('copy','copy','Copy day')+btn('share','↥','bare tool','Share plan')+btn('ics','Import .ics','chip ghost')}</div><div class="rail">`;
+  let html=week()+`<div class="row planbar">${icon('prev','left','Previous week')}${btn('today',dow(day)+', '+fmt(day),'bare grow')+icon('next','right','Next week')+icon('copy','copy','Copy day')+btn('share','↥','bare tool','Share plan')+btn('ics','Import','chip ghost')}</div><div class="rail">`;
   for(const x of list){
     if(!x.time)continue;
     const start=mins(x.time),end=start+x.duration;
     if(start>last)html+=gap(last,start);
     if(current<start){html+=marker;marker=''}
     html+=`<div class="event" style="--c:${x.color}"><small>${x.time}</small><span class="badge">${esc(x.icon)}</span>
-    ${btn((habit(x)?'detail:':'edit:')+x.id+':'+day,`<span><small>${x.time} – ${hm(end)} · ${x.duration} min${start<occupied?' · Overlap':''}</small><h3 class="${done(x,day)?'strike':''}">${esc(cleanName(x))}</h3></span>`,'bare grow left')}
+    ${btn((habit(x)?'detail:':'openTask:')+x.id+':'+day,`<span><small>${x.time} – ${hm(end)} · ${x.duration} min${start<occupied?' · Overlap':''}</small><h3 class="${done(x,day)?'strike':''}">${esc(cleanName(x))}</h3></span>`,'bare grow left')}
     ${tick(x,day,'circle')}</div>`;
     last=Math.max(last,end);occupied=Math.max(occupied,end);
   }
@@ -144,12 +145,13 @@ function plan(){
 }
 function taskRow(x,k){
   return `<div class="todo" style="--c:var(--accent)"><div class="row">${tick(x,k,'circle')}
-    ${btn((habit(x)?'detail:':'edit:')+x.id+':'+k,`<span class="grow"><h3 class="${done(x,k)?'strike':''}">${esc(x.name)}</h3><small>${esc([x.time,x.group,x.details].filter(Boolean).join(' · '))}</small></span>`,'grow bare left')}
+    ${btn((habit(x)?'detail:':'openTask:')+x.id+':'+k,`<span class="grow"><h3 class="${done(x,k)?'strike':''}">${esc(x.name)}</h3><small>${esc([refused(x,k)?'Won’t do':'',x.time,x.group,x.details].filter(Boolean).join(' · '))}</small></span>`,'grow bare left')}
     ${btn('edit:'+x.id,svg('right'),'bare tool','Edit '+x.name)}</div>
     ${x.steps.map((s,i)=>btn('step:'+x.id+':'+k+':'+i,((log(x,k).checks||[]).includes(s)?'☑ ':'☐ ')+esc(s),'bare subtask')).join('')}</div>`;
 }
 function taskDates(x){
-  if(x.repeat==='once')return [x.start];
+  if(x.undated)return [];
+  if(x.repeat==='once')return due(x,x.start)?[x.start]:[];
   const a=[];let k=x.start;
   for(;k<=today()&&(!x.end||k<=x.end);k=add(k,1))if(due(x,k))a.push(k);
   for(let j=0;j<32;j++,k=add(k,1))if(due(x,k)){a.push(k);break}
@@ -158,6 +160,8 @@ function taskDates(x){
 let taskView='Timeline',searchOpen=false;
 const expanded=new Set();
 function tasks(){
+  const bar=`<div class="row"><div class="grow">${tabs('view',['Timeline','All Tasks','Planner'],taskView)}</div>${icon('find','search','Search tasks')}</div>`+(searchOpen?`<input id="search" type="search" placeholder="Search tasks" value="${esc(search)}">`:'');
+  if(taskView==='Planner')return bar+planner();
   const selectors=groups(),timeline=taskView==='Timeline';
   const list=categoryItems().filter(x=>(!group||x.group===group)&&[x.name,x.details,x.group,...x.steps].join(' ').toLowerCase().includes(search.toLowerCase()));
   const dates=new Map();
@@ -165,7 +169,7 @@ function tasks(){
   for(const x of list){
     const keys=timeline?unique([...dates.keys(),...taskDates(x)]).filter(k=>due(x,k)):taskDates(x);
     for(const k of keys){
-      if(!timeline&&(taskMode==='Completed'&&!done(x,k)||taskMode==='Open'&&(done(x,k)||x.kind==='note')))continue;
+      if(!timeline&&(taskMode==='Completed'&&!done(x,k)||taskMode==='Open'&&(refused(x,k)||done(x,k)||x.kind==='note')))continue;
       if(!dates.has(k))dates.set(k,[]);
       dates.get(k).push(x);
     }
@@ -180,8 +184,8 @@ function tasks(){
     ${!timeline||expanded.has(k)?completed.map(x=>taskRow(x,k)).join(''):''}
     ${timeline&&a.length?btn('dated:'+k,'⊞   Add task','muted bare'):''}</section>`;
   }).join('');
-  return `<div class="row"><div class="grow">${tabs('view',['Timeline','All Tasks'],taskView)}</div>${btn('find',svg('search'),'bare tool','Search tasks')}</div>`+
-    (searchOpen?`<input id="search" type="search" placeholder="Search tasks, lists and notes" value="${esc(search)}">`:'')+selectors+
+  const floating=list.filter(x=>x.undated&&(timeline||taskMode==='All'||(taskMode==='Completed'?done(x,x.start):!done(x,x.start)&&!refused(x,x.start))));
+  return bar+selectors+(floating.length?'<h3>No date</h3>'+floating.map(x=>taskRow(x,x.start)).join(''):'')+
     (timeline?'':tabs('tasks',['Open','Completed','All'],taskMode))+(groupsHtml||empty('No matching tasks.','new:task','+ Add task'));
 }
 function render(){
@@ -210,7 +214,7 @@ function newItem(kind,start=day){
 }
 function editor(x,copy=false){
   const exists=byId(x.id)&&!copy,m=x.kind==='measure',w=x.kind==='week',task=x.kind==='task';
-  const repeats={daily:'Every day',custom:'Selected weekdays',weekly:'Every week',monthly:'Monthly'};
+  const repeats={daily:'Every day',custom:'Selected weekdays',weekly:'Every week',monthly:'Monthly',yearly:'Yearly'};
   modal(exists?'Edit '+(habit(x)?'habit':x.kind):kinds[x.kind],
   `<p class="muted">${titles[x.kind]}</p>
   ${field('name','Name',x.name,'text','maxlength="160" placeholder="Give it a name"')}
@@ -226,6 +230,7 @@ function editor(x,copy=false){
     </div>
   </section>
   ${m?`<div class="grid">${field('goal','Daily target',x.goal,'number','step="any"')+field('unit','Unit',x.unit,'text','placeholder="e.g. pages"')+field('step','Quick add',x.step,'number','step="any"')}</div>`:w?field('goal','Goal in days per week',x.goal,'number','min="1" max="7"'):''}
+  ${task?toggle('undated','No due date',x.undated)+toggle('star','★ Starred',x.star):''}
   ${select('repeat','Repeat',x.repeat,w?{daily:'Track every day'}:habit(x)?repeats:{once:'Once',...repeats})}
   <div id="days" class="wrap">${range(weekStart(today(),p.first),7).map(d=>toggle('wd'+weekday(d),dow(d),x.days.includes(weekday(d)))).join('')}</div>
   <div class="grid">${field('start','Start date',x.start,'date')+field('end','End (optional)',x.end,'date')}</div>
@@ -236,7 +241,9 @@ function editor(x,copy=false){
   ${field('alarms','Times (24h, comma separated)',x.alarms.join(', '),'text','placeholder="08:00, 19:30"')}
   <div class="row timePicker">${field('extra','Pick a time','','time')+btn('extra','Add time')}</div>
   ${field('loud','Additional alarm-sound times',(x.loud||[]).join(', '),'text','placeholder="06:15"')}
-  ${toggle('alarm','Use alarm sound for all alerts',x.alarm)}
+  ${toggle('alarm','Persistent alarm · Snooze, Complete, Dismiss',x.alarm)}
+  <small>Alarm sound repeats for up to 60 seconds per alert. Snooze uses the interval below.</small>
+  <div class="grid">${field('interval','Interval (min)',x.interval||10,'number','min="1" max="1440"')+field('retries','Retries',x.retries??3,'number','min="0" max="20"')}</div>
   <small>Reminders follow the schedule. Completed days are quiet.</small></div>
   ${exists?'<small>Schedule and target changes also affect past statistics.</small>':''}
   ${btn('submit',t('save'),'hot wide')}
@@ -250,6 +257,16 @@ function editor(x,copy=false){
   highlight();
   const adjust=()=>{$('#days').hidden=val('repeat')!=='custom';$('#end').parentElement.hidden=val('repeat')==='once'};
   $('#repeat').onchange=adjust;adjust();
+  if(task){
+    const syncDate=()=>{
+      const off=$('#undated').checked;
+      for(const n of ['start','time'])$('#'+n).closest('.grid').hidden=off;
+      $('#repeat').closest('label').hidden=off;
+      $('#alarms').closest('.card').hidden=off;
+      adjust();if(off)$('#days').hidden=true;
+    };
+    $('#undated').onchange=syncDate;syncDate();
+  }
   if(habit(x)&&!exists){
     const host=sheet.querySelector('.stack'),blocks=[...host.children];
     const start=blocks.findIndex(el=>el.contains($('#group')));
@@ -285,9 +302,17 @@ function editor(x,copy=false){
     };
     show(0);
   }
+  installWheel('color');
   $('[data-a=submit]').onclick=()=>{
     try{
       const y={...x,name:val('name'),icon:val('emoji')||symbols[x.kind],color:val('color'),group:val('group'),start:val('start'),end:val('repeat')==='once'?'':val('end'),time:val('time'),duration:+val('duration'),repeat:val('repeat'),details:val('details'),alarms:times('alarms'),loud:times('loud'),alarm:$('#alarm').checked,days:[0,1,2,3,4,5,6].filter(d=>$('#wd'+d).checked)};
+      y.interval=+val('interval');y.retries=+val('retries');
+      if(!Number.isInteger(y.interval)||y.interval<1||y.interval>1440||!Number.isInteger(y.retries)||y.retries<0||y.retries>20)throw Error('Use 1–1440 minutes and 0–20 retries');
+      if(task){
+        y.star=$('#star').checked;y.undated=$('#undated').checked;
+        if(y.undated)Object.assign(y,{start:x.start,repeat:'once',end:'',time:'',alarms:[],loud:[]});
+      }
+      if(y.alarm&&!y.undated&&!y.alarms.length&&!y.loud.length&&!y.time)throw Error('Pick a time for the alarm');
       if(!y.name)throw Error('Give this a name');
       if(!validDate(y.start)||y.end&&(!validDate(y.end)||y.end<y.start))throw Error('Check the start and end dates');
       if(y.repeat==='custom'&&!y.days.length)throw Error('Choose at least one weekday');
@@ -304,9 +329,9 @@ function editor(x,copy=false){
       }
       if(exists)db.items[db.items.indexOf(x)]=y;else db.items.push(y);
       if(save()){
-        closeSheet();group='';search='';taskMode=y.kind==='note'?'All':'Open';if(!exists)taskView='Timeline';
-        if(!exists){day=y.start;if(tab!=='plan')tab=habit(y)?'habits':'tasks';mode=y.kind==='measure'?'Measure':y.kind==='week'?'Weekly':'Tick'}
-        render();toast(exists?'Changes saved':'Added to '+fmt(y.start));
+        closeSheet();group='';search='';taskMode=y.kind==='note'?'All':'Open';if(!exists&&taskView!=='Planner')taskView='Timeline';
+        if(!exists){day=y.start;if(tab!=='plan'||y.undated)tab=habit(y)?'habits':'tasks';mode=y.kind==='measure'?'Measure':y.kind==='week'?'Weekly':'Tick'}
+        render();toast(exists?'Changes saved':y.undated?'Added without date':'Added to '+fmt(y.start));
         if(y.alarms.length||y.loud.length||task&&y.time&&p.timed)bridge?.notifications();
       }
     }catch(e){toast(e.message)}
@@ -386,7 +411,7 @@ function insights(){
 function settings(){
   const locked=bridge?.locked();
   modal(t('settings'),`<h3>Appearance</h3><div class="grid">
-  ${select('theme','Theme',p.theme,{midnight:'Midnight',paper:'Paper',forest:'Forest',system:'Device'})}
+  ${select('theme','Theme',p.theme,{midnight:'Midnight',paper:'Paper',forest:'Forest',amoled:'AMOLED',system:'Device'})}
   ${select('font','Typeface',p.font,{sans:'Sans',serif:'Serif',mono:'Monospace',round:'Rounded'})}
   ${select('lang','Navigation & dates',p.lang,{en:'English',hi:'हिन्दी',de:'Deutsch',es:'Español'})}
   ${select('first','Week begins',p.first,{0:'Sunday',1:'Monday',6:'Saturday'})}
@@ -403,15 +428,20 @@ function settings(){
   ${btn('prefs',t('save')+' settings','hot')}
   <h3>Device</h3>${bridge?`<small>${esc(bridge.status())}</small>`:''}<small>Save your preferences before opening device settings. Battery restrictions may delay alerts.</small>
   ${btn('notify','Notification channels & sounds')+btn('exact','Alarm timing permissions')+btn('widgets','Home screen widgets')}
+  <small>On HyperOS, enable Background autostart and choose No restrictions in app battery settings. Allow alarm sounds and check the alarm volume.</small>
+  ${btn('battery','Battery settings')+btn('appInfo','App info')+btn('historyAlerts','Reminder history')}
   <h3>Privacy and data</h3>
+  ${btn('ics','Import Calendar or Tasks (.ics, .json)')+toggle('snapshots','Keep a daily local backup for 7 days',p.snapshots)+btn('snapList','View local backups')}
+  <small>Local copies are created on save and removed on uninstall. Export a file before upgrading.</small>
   ${btn('lock',locked?'Disable device lock':'Require device unlock')}
   <small>Uses the phone’s PIN, password or biometrics. While locked, widgets and reminders hide activity details.</small>
   ${btn('manage','Manage and reorder habits')}
   ${btn('archiveList','Archived items · '+db.items.filter(x=>x.archived).length)}
   ${btn('export','Export backup (.json)')+btn('restore','Restore backup')+btn('csv','Export activity (.csv)')}
   <small>Exports are unencrypted. Keep them private. Uninstalling clears local data. Custom audio and lock settings stay on this phone.</small>
-  <h3>About Dawnstitch</h3><small>Android preview 0.4.1 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
+  <h3>About Dawnstitch</h3><small>Android preview 0.5.0 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
   ${btn('intro','Quick tour')+btn('repo','Source, releases & feedback')}`);
+  installWheel('accent');
 }
 function intro(){
   modal('Welcome to Dawnstitch','<div class="welcome">'+svg("sun")+' Dawnstitch</div>'+`<h2>Make room for one small habit.</h2>
@@ -443,33 +473,13 @@ function exportData(csv){
   if(bridge)return bridge.exportFile(name,s);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
-function calendar(raw){
-  const items=[];
-  for(const block of raw.replace(/\r?\n[ \t]/g,'').split('BEGIN:VEVENT').slice(1)){
-    const lines=block.split('END:VEVENT')[0].split(/\r?\n/);
-    const prop=n=>lines.find(l=>l.startsWith(n+':')||l.startsWith(n+';'))?.replace(/^[^:]*:/,'')||'';
-    const parse=s=>{
-      const parts=s.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/);
-      if(!parts)return null;
-      const [,y,m,d,h,i,sec,z]=parts;
-      return new Date(y+'-'+m+'-'+d+'T'+(h||'12')+':'+(i||'00')+':00'+(z||''));
-    };
-    const d=parse(prop('DTSTART')),end=parse(prop('DTEND')),name=prop('SUMMARY').replace(/\\([,;])/g,'$1');
-    if(!d||!validDate(dayKey(d))||!name)continue;
-    const x=newItem('task',dayKey(d));x.name=name;x.group='Calendar';
-    if(prop('DTSTART').includes('T'))x.time=hm(d.getHours()*60+d.getMinutes());
-    if(end>d&&x.time)x.duration=Math.min(1440,Math.round((end-d)/60000));
-    if(![...db.items,...items].some(y=>x.name===y.name&&x.time===y.time&&due(y,x.start)))items.push(x);
-  }
-  return items;
-}
 function received(type,raw){
   try{
     const restore=type==='restore',data=restore?validate(JSON.parse(raw)):calendar(raw);
-    if(!restore&&!data.length)return toast('No new events found');
-    modal(restore?'Replace local data?':'Import events?',`<p>${restore?'This replaces your current data with '+data.items.length+' items. Export a backup first if needed.':'Add '+data.length+' events as tasks. Only the first occurrence is imported. UTC is converted to local time. Other times are read as local.'}</p>${btn('accept',restore?'Replace data':'Import','hot')+btn('close','Cancel')}`);
+    if(!restore&&!data.length)return modal('Import report',esc(importReport)+btn('close','Close'));
+    modal(restore?'Replace local data?':'Import preview',`<p>${restore?'This replaces your current data with '+data.items.length+' items. Export a backup first if needed.':esc(importReport)+'</p>'+data.slice(0,8).map(x=>'<div class="card">'+esc(x.name)+'<br><small>'+esc(x.group+' · '+(x.undated?'No date':x.start)+' '+x.time)+'</small></div>').join('')+'<p>Existing items are kept.'}</p>${btn('accept',restore?'Replace data':'Import','hot')+btn('close','Cancel')}`);
     $('[data-a=accept]').onclick=()=>{
-      if(restore){db=data;p=db.settings;tab=p.home}else db.items.push(...data);
+      if(restore){db=data;p=db.settings;tab=p.home}else db.items=db.items.concat(data);
       if(save()){closeSheet();render();toast('Import complete');bridge?.notifications()}
     };
   }catch(e){toast('Could not read this file. Nothing changed.')}
@@ -503,7 +513,7 @@ function act(a,b,k,j,e){
     case 'expand':expanded.has(b)?expanded.delete(b):expanded.add(b);break;
     case 'dated':return editor(newItem('task',b));
     case 'backup':return modal('Local backup',btn('export','Export backup (.json)','hot')+btn('restore','Restore backup')+btn('csv','Export activity (.csv)')+'<small>Store exports privately. Restore replaces all local entries after confirmation.</small>');
-    case 'add':return tab==='tasks'?editor(newItem('task')):choose();
+    case 'add':return tab==='tasks'?quickTask():choose();
     case 'new':return editor(newItem(b));
     case 'slot':return modal('Plan from '+b.replace('-',':'),['task','note','build','measure'].map(kind=>btn('block:'+b+':'+k+':'+kind,kinds[kind])).join('')+active().filter(x=>!x.time&&due(x,day)).map(y=>btn('block:'+b+':'+k+':'+y.id,'Schedule '+esc(y.name))).join(''));
     case 'block':return editor({...(byId(j)||newItem(j)),time:b.replace('-',':'),duration:Math.min(60,+k)});
@@ -514,7 +524,7 @@ function act(a,b,k,j,e){
       if(!val('extra'))return toast('Pick a time first');
       $('#alarms').value=unique([...val('alarms').split(/[,\s]+/),val('extra')]).sort().join(', ');
       $('#extra').value='';return;
-    case 'duplicate':return editor({...x,name:x.name+' copy',start:day,end:'',id:uid(),logs:{},archived:false},true);
+    case 'duplicate':return editor({...x,source:'',excluded:[],name:x.name+' copy',start:day,end:'',id:uid(),logs:{},archived:false},true);
     case 'archive':x.archived=!x.archived;if(save())closeSheet();break;
     case 'manage':return modal('Manage routines',habits().map(y=>`<div class="row">${btn('edit:'+y.id,esc(y.icon+' '+y.name),'grow left')+btn('up:'+y.id,'↑','round','Move up')+btn('down:'+y.id,'↓','round','Move down')}</div>`).join('')||'No active habits');
     case 'up':case 'down':{
@@ -529,7 +539,7 @@ function act(a,b,k,j,e){
     case 'detailTick':
     case 'tick':return mutate(x,k,x.kind==='measure'?value(x,k)+x.step:done(x,k)?0:1,e,a==='detailTick');
     case 'step':{
-      const before=done(x,k);checkStep(x,k,x.steps[+j]);if(save()&&!before&&done(x,k))celebrate(e);break;
+      const before=done(x,k);checkStep(x,k,x.steps[+j]);if(save()&&!before&&done(x,k))celebrate(e);if(sheet.open)taskInfo(x,k);break;
     }
     case 'amount':return amount(x,k);
     case 'amountSave':if(!val('amount')||!Number.isFinite(+val('amount'))||+val('amount')<0)return toast('Enter a non-negative amount');return mutate(x,k,+val('amount'),e);
@@ -548,7 +558,7 @@ function act(a,b,k,j,e){
       try{
         const next={...p};
         for(const key of ['font','accent','theme','home','lang','sound'])next[key]=val(key);
-        for(const key of ['confetti','timed','vibrate'])next[key]=$('#'+key).checked;
+        for(const key of ['confetti','timed','vibrate','snapshots'])next[key]=$('#'+key).checked;
         for(const key of ['checkins','morning','evening','review'])next[key]=times(key);
         next.first=+val('first');next.lead=+val('lead');
         if(!Number.isInteger(next.lead)||next.lead<0||next.lead>1440)throw Error('Choose 0 to 1440 minutes');
@@ -561,12 +571,12 @@ function act(a,b,k,j,e){
     case 'share':return bridge?.share('Dawnstitch · '+fmt(day)+'\n'+active().filter(x=>due(x,day)).sort((a,b)=>a.time.localeCompare(b.time)).map(x=>(x.time||'Any time')+'  '+x.name).join('\n'));
     case 'export':case 'csv':return exportData(a==='csv');
     case 'restore':case 'ics':return openFile(a);
-    case 'sound':case 'exact':case 'notify':case 'repo':case 'lock':return bridge?.device(a);
-    case 'widgets':return modal('Home screen widgets','<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Swipe up on Agenda for 30 days of plans. Tap + to add a task, or the date to open Plan.</p>'+['Agenda','Habits','Progress','History'].map(n=>btn('pin:'+n,'Add '+({Agenda:'scrollable agenda'}[n]||n))).join(''));
+    case 'battery':case 'appInfo':case 'sound':case 'exact':case 'notify':case 'repo':case 'lock':return bridge?.device(a);
+    case 'widgets':return modal('Home screen widgets','<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Swipe up on Agenda for 30 days of plans. Tap + to add a task, or the date to open Plan.</p>'+['Dashboard','Agenda','Habits','Progress','History'].map(n=>btn('pin:'+n,'Add '+({Agenda:'scrollable agenda',Dashboard:'daily dashboard'}[n]||n))).join(''));
     case 'pin':return bridge?.device(b);
     case 'intro':return intro();
     case 'begin':case 'later':p.seen=true;if(save()){closeSheet();if(a==='begin')choose()}return;
-    default:return;
+    default:return planningAction(a,b,k,x);
   }
   render();
 }
@@ -584,10 +594,11 @@ function widgetOpen(route,date,id){
   if(sheet.open)closeSheet();
   day=validDate(date)?date:today();
   tab='plan';group='';search='';render();window.scrollTo(0,0);
+  if(route==='dashboard')return dashboardConfig(+id);
   if(route==='add')return editor(newItem('task',day));
   if(route==='item'){
     const x=byId(id);
-    if(x&&!x.archived)return habit(x)?detail(x,day):editor(x);
+    if(x&&!x.archived)return habit(x)?detail(x,day):taskInfo(x,day);
   }
   if(route==='pending'){
     const rows=[],list=active().filter(x=>x.kind==='task');

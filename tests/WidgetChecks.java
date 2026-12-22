@@ -124,7 +124,7 @@ public final class WidgetChecks extends Instrumentation {
                 if(!"Streak  2 days".equals(label))throw new AssertionError("Wrong backfill streak: "+label);
                 inflate(type,64);
             }
-            if(Widgets.TYPES.length!=4)throw new AssertionError("Unexpected widget count");
+            if(Widgets.TYPES.length!=5)throw new AssertionError("Unexpected widget count");
             checkFeed();
             result.putString("stream","WIDGET_CHECKS_PASSED");
         }catch(Throwable error){

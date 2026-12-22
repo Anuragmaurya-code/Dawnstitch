@@ -34,6 +34,15 @@ class Previews {
             label("8:00 – 8:30 pm",35,y+103,11,ink);
         }
         g.dispose();ImageIO.write(preview,"png",new File(out,"schedule_preview.png"));
+        BufferedImage dash=new BufferedImage(600,560,BufferedImage.TYPE_INT_ARGB);
+        g=dash.createGraphics();g.scale(2,2);g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+        box(0,0,300,280,35,0x2b2c40);label("Today    2/4 done",18,27,15,white);
+        box(18,39,264,5,5,0x414455);box(18,39,132,5,5,mint);
+        label("Needs attention",18,69,13,white);box(14,79,272,36,16,0xae303f);label("○   Laundry",25,102,14,white);
+        label("Habits",18,141,13,white);box(14,151,272,50,16,mint);label("○   Read    3 / 7",25,172,14,ink);
+        box(24,182,243,5,5,0x63ae8e);box(24,182,104,5,5,ink);label("This week",18,225,13,white);
+        box(14,234,272,34,16,0xb4caff);label("○   Project review",25,255,14,ink);
+        g.dispose();ImageIO.write(dash,"png",new File(out,"dashboard_preview.png"));
         String[] files={"habits",null,"progress","history"};
         String[] heads={"All habits","","Habit progress","Habit card"};
         String[] names={"Read","Go for a walk","Study","Wind down"};

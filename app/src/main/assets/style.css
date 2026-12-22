@@ -211,3 +211,16 @@ dialog .wizard button{min-height:50px;gap:6px;font-size:15px;padding:10px 15px}
 #groupChoices button[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:transparent;font-weight:700}
 dialog :is(input,select,textarea,button):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media(max-width:355px){.timePicker{flex-wrap:wrap}.timePicker label{flex-basis:135px}.timePicker button{flex:auto}.wizard button{padding-inline:9px}}
+
+body[data-theme=amoled]{--bg:#000;--panel:#101010;--sub:#1d1d1d;--text:#fff;--line:#343434}
+.wheel,.bucket{background:var(--panel);padding:14px;border-radius:17px;min-width:0;grid-column:1/-1}
+summary{cursor:pointer;min-height:32px;line-height:32px;font-weight:600}
+.wheel summary{font-size:14px}
+.disk{width:min(205px,88%);aspect-ratio:1;margin:19px auto;border-radius:50%;position:relative;touch-action:none;background:radial-gradient(closest-side,#fff,transparent),conic-gradient(from 90deg,red,#ff0,lime,cyan,blue,magenta,red)}
+.disk i{position:absolute;transform:translate(-50%,-50%);border:3px solid white;box-shadow:0 0 0 2px black;border-radius:50%;width:19px;height:19px}
+.wheel input{padding:8px}.rgb{margin-block:10px}
+.lineTask{padding-block:12px;border-top:1px solid var(--line)}.lineTask .todo{margin:3px 0}
+.late summary,.late .lineTask>small{color:#ff8484}body[data-theme=paper] .late :is(summary,small){color:#b7142a}
+.notes{white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto}
+.periods button{min-height:39px;font-size:13px;flex:none}
+

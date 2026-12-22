@@ -33,6 +33,9 @@ final class Store {
         return !kind.equals("note")&&!kind.equals("task");
     }
     static boolean due(JSONObject x,LocalDate d) {
+        if(x.optBoolean("undated"))return false;
+        JSONArray excluded=x.optJSONArray("excluded");
+        if(excluded!=null)for(int i=0;i<excluded.length();i++)if(d.toString().equals(excluded.optString(i)))return false;
         if(habit(x)&&value(x,d)>0)return true;
         LocalDate start=LocalDate.parse(x.optString("start"));
         String end=x.optString("end");
@@ -42,6 +45,7 @@ final class Store {
     static boolean scheduled(JSONObject x,LocalDate d,LocalDate start){
         switch(x.optString("repeat")){
             case "once":return d.equals(start);
+            case "yearly":return MonthDay.from(d).equals(MonthDay.from(start));
             case "weekly":return d.getDayOfWeek()==start.getDayOfWeek();
             case "monthly":return d.getDayOfMonth()==Math.min(start.getDayOfMonth(),d.lengthOfMonth());
             case "custom":
@@ -61,12 +65,14 @@ final class Store {
     }
     static synchronized void tick(Context c,String id,String date,int direction) throws JSONException {
         LocalDate now=LocalDate.parse(date);
-        if(locked(c)||now.isAfter(LocalDate.now()))return;
+        if(locked(c))return;
         JSONObject db=data(c);
         for(JSONObject x:items(db)){
-            if(!id.equals(x.optString("id"))||(!habit(x)&&!due(x,now))||"note".equals(x.optString("kind")))continue;
+            boolean floating=x.optBoolean("undated")&&date.equals(x.optString("start"));
+            if(!id.equals(x.optString("id"))||(!floating&&(now.isAfter(LocalDate.now())||(!habit(x)&&!due(x,now))))||"note".equals(x.optString("kind")))continue;
             JSONObject l=log(x,now);
-            double v="measure".equals(x.optString("kind"))?
+            if(direction==2&&(done(x,now)||l.optBoolean("skip")))return;
+            double v=direction==2?("week".equals(x.optString("kind"))?1:x.optDouble("goal",1)):"measure".equals(x.optString("kind"))?
                 Math.max(0,Math.round((value(x,now)+direction*x.optDouble("step"))*1000)/1000.0):done(x,now)?0:1;
             l.put("v",v).put("skip",false).put("checks",v>0?x.optJSONArray("steps"):new JSONArray());
             x.optJSONObject("logs").put(now.toString(),l);

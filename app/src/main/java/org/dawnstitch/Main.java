@@ -62,7 +62,7 @@ public final class Main extends Activity {
     }
     private void widgetRoute(Intent i){
         String route=i.getStringExtra("route");
-        if(!"plan".equals(route)&&!"add".equals(route)&&!"pending".equals(route)&&!"item".equals(route))return;
+        if(!"dashboard".equals(route)&&!"plan".equals(route)&&!"add".equals(route)&&!"pending".equals(route)&&!"item".equals(route))return;
         pending="widgetOpen("+JSONObject.quote(route)+","+JSONObject.quote(i.getStringExtra("date"))+","+JSONObject.quote(i.getStringExtra("item"))+")";
     }
     private void show(){
@@ -113,6 +113,8 @@ public final class Main extends Activity {
             case "lock":credential(Store.locked(this)?DISABLE:ENABLE);break;
             case "sound":pick("audio/*",SOUND);break;
             case "notify":startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));break;
+            case "battery":startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));break;
+            case "appInfo":startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));break;
             case "exact":
                 if(Build.VERSION.SDK_INT>=31)startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));
                 else message("Alarm scheduling is already available");break;
@@ -147,13 +149,24 @@ public final class Main extends Activity {
                 if(changed()||raw.getBytes(StandardCharsets.UTF_8).length>16*1024*1024)return false;
                 if(!Store.write(Main.this,raw))return false;
                 snapshot=raw;
+                Snapshots.keep(Main.this,raw);
             }
             safely(()->Store.refresh(Main.this));return true;
         }
+        @JavascriptInterface public String history(){return Store.prefs(Main.this).getString("alertsLog","[]");}
+        @JavascriptInterface public String dashboard(int id){return Store.prefs(Main.this).getString("dashboard"+id,"{}");}
+        @JavascriptInterface public void setDashboard(int id,String config){
+            Store.prefs(Main.this).edit().putString("dashboard"+id,config).apply();
+            safely(()->Widgets.refresh(Main.this));
+        }
+        @JavascriptInterface public String snapshots(){return Snapshots.list(Main.this);}
+        @JavascriptInterface public String backup(int slot){return Snapshots.get(Main.this,slot);}
         @JavascriptInterface public String status(){
             boolean exact=Build.VERSION.SDK_INT<31||getSystemService(AlarmManager.class).canScheduleExactAlarms();
             return "Notifications "+(getSystemService(NotificationManager.class).areNotificationsEnabled()?"on":"off")
-                +" · "+(exact?"Precise scheduling enabled":"Approximate scheduling");
+                +" · "+(exact?"Precise scheduling enabled":"Approximate scheduling")
+                +" · Battery "+(getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())?"unrestricted":"optimised")
+                +" · Alarm channel "+(getSystemService(NotificationManager.class).getNotificationChannel("alarm").getImportance()>0?"on":"off");
         }
         @JavascriptInterface public void leave(){safely(()->moveTaskToBack(true));}
         @JavascriptInterface public boolean locked(){return Store.locked(Main.this);}

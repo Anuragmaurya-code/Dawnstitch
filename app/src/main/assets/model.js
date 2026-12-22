@@ -11,6 +11,7 @@ const habit = x => !['note','task'].includes(x.kind);
 const log = (x,k) => x.logs[k] || {};
 const value = (x,k) => log(x,k).v || 0;
 function due(x,k){
+  if(x.undated||x.excluded?.includes(k))return false;
   if(habit(x)&&value(x,k)>0)return true;
   return k>=x.start && (!x.end || k<=x.end) && scheduled(x,k);
 }
@@ -20,6 +21,7 @@ function scheduled(x,k){
     case 'once':return k===x.start;
     case 'custom':return x.days.includes(weekday(k));
     case 'weekly':return weekday(x.start)===weekday(k);
+    case 'yearly':return k.slice(5)===x.start.slice(5);
     case 'monthly':return +k.slice(-2)===Math.min(+x.start.slice(-2),new Date(date(k).getFullYear(),date(k).getMonth()+1,0).getDate());
     default:return true;
   }
@@ -80,20 +82,21 @@ function validate(db){
   assert(plain(db)&&db.version===1&&Array.isArray(db.items)&&plain(db.settings));
   const p=db.settings;
   assert([0,1,6].includes(p.first)&&['habits','plan','tasks','insights'].includes(p.home)&&
-    /^#[0-9a-f]{6}$/i.test(p.accent)&&['midnight','paper','forest','system'].includes(p.theme)&&
+    /^#[0-9a-f]{6}$/i.test(p.accent)&&['midnight','paper','forest','system','amoled'].includes(p.theme)&&
     ['sans','serif','mono','round'].includes(p.font)&&['en','hi','de','es'].includes(p.lang)&&
     ['none','soft','bright','custom'].includes(p.sound));
   for(const key of ['checkins','morning','evening','review'])assert(strings(p[key])&&p[key].every(validTime));
   assert(Number.isInteger(p.lead)&&p.lead>=0&&p.lead<=1440);
+  assert(!db.lists||strings(db.lists));
   const ids=new Set();
   for(const x of db.items){
     assert(plain(x)&&typeof x.id==='string'&&/^[a-zA-Z0-9-]+$/.test(x.id)&&!ids.has(x.id));ids.add(x.id);
-    assert(['build','quit','measure','week','task','note'].includes(x.kind)&&['once','daily','custom','weekly','monthly'].includes(x.repeat));
+    assert(['build','quit','measure','week','task','note'].includes(x.kind)&&['once','daily','custom','weekly','monthly','yearly'].includes(x.repeat));
     assert(validDate(x.start)&&(!x.end||validDate(x.end)&&x.end>=x.start)&&(!x.time||validTime(x.time)));
     assert(Number.isFinite(x.duration)&&x.duration>0&&x.duration<=1440&&Number.isFinite(x.goal)&&x.goal>0&&Number.isFinite(x.step)&&x.step>0);
     assert(strings([x.name,x.icon,x.unit,x.group,x.color,x.details,x.time,x.end])&&/^#[0-9a-f]{6}$/i.test(x.color));
     assert((x.loud===undefined||(strings(x.loud)&&x.loud.every(validTime)))&&strings(x.alarms)&&x.alarms.every(validTime)&&strings(x.steps)&&Array.isArray(x.days)&&x.days.every(d=>Number.isInteger(d)&&d>=0&&d<=6));
-    assert(plain(x.logs));
+    assert(plain(x.logs)&&(!x.excluded||strings(x.excluded)&&x.excluded.every(validDate)));
     for(const [k,l] of Object.entries(x.logs)){
       assert(validDate(k)&&plain(l)&&(l.v===undefined||Number.isFinite(l.v)&&l.v>=0)&&(!l.checks||strings(l.checks))&&(!l.n||typeof l.n==='string'));
     }

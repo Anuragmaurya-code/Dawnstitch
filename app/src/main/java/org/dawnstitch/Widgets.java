@@ -11,10 +11,11 @@ import org.json.*;
 
 public class Widgets extends AppWidgetProvider {
     public static class Habits extends Widgets {}
+    public static class Dashboard extends Widgets {}
     public static class Agenda extends Widgets {}
     public static class Progress extends Widgets {}
     public static class History extends Widgets {}
-    static final Class<?>[] TYPES={Habits.class,Agenda.class,Progress.class,History.class};
+    static final Class<?>[] TYPES={Dashboard.class,Habits.class,Agenda.class,Progress.class,History.class};
     static void pin(Context c,String type){
         AppWidgetManager mgr=AppWidgetManager.getInstance(c);
         for(Class<?> cls:TYPES)if(cls.getSimpleName().equals(type)){
@@ -55,7 +56,7 @@ public class Widgets extends AppWidgetProvider {
     }
     static String n(double v){return v==(long)v?Long.toString((long)v):Double.toString(v);}
     static void update(Context c,AppWidgetManager m,Class<?> cls,int id){
-        if(cls==Agenda.class){FeedService.update(c,m,id);return;}
+        if(cls==Agenda.class||cls==Dashboard.class){FeedService.update(c,m,id,cls==Dashboard.class);return;}
         android.os.Bundle options=m.getAppWidgetOptions(id);
         int min=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,150);
         int h=c.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE
