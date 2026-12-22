@@ -1,0 +1,8 @@
+out/
+*.jks
+*.keystore
+*.apk
+.idea/
+local.properties
+*.env
+__pycache__/

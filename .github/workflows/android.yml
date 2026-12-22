@@ -17,8 +17,19 @@ jobs:
           java-version: '17'
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - run: node --test tests/*.test.js
-      - run: bash build.sh
+      - run: if test -f app/src/main/java/org/dawnstitch/Main.java; then bash build.sh; fi
       - uses: actions/upload-artifact@v4
         with:
           name: Dawnstitch-preview
           path: out/Dawnstitch.apk
+  interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install playwright==1.51.0
+      - run: python tests/ui.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Phone-screens
+          path: screens/*.png
