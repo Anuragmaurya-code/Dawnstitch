@@ -12,7 +12,7 @@ page.goto(Path('app/src/main/assets/index.html').absolute().as_uri())
 def tap(a):page.locator(('dialog ' if page.locator('dialog[open]').count() else '')+'[data-a="'+a+'"]').first.click()
 def fill(id,v):page.fill('#'+id,v)
 def snap(n):
- page.wait_for_function("!document.querySelector('#toast').textContent")
+ page.locator('#toast:empty').wait_for(state='attached')
  page.evaluate('document.fonts.ready')
  page.screenshot(path='screens/'+n+'.png',animations='disabled')
 snap('intro')
