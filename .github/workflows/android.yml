@@ -50,7 +50,7 @@ jobs:
           name: Android-screens
           path: screens/
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Publish Android preview 0.7.0')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Publish Android preview 0.7.1')
     needs: [build, interface, emulator]
     runs-on: ubuntu-latest
     permissions:
@@ -64,14 +64,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          mv Dawnstitch.apk Dawnstitch-0.7.0-preview.apk
-          sha256sum Dawnstitch-0.7.0-preview.apk > SHA256SUMS.txt
-          gh release create v0.7.0-preview --target "$GITHUB_SHA" --prerelease \
-            --title 'Dawnstitch 0.7.0 · Android preview' \
-            --notes 'Dawnstitch has a new Today overview, four labelled tabs, a roomier day plan and a task list picker that fits narrow screens. All six widgets have new layouts and launcher previews. The list widget highlights overdue work and keeps upcoming tasks easy to scan. Scheduling an existing task from a free slot now keeps your edits.
+          mv Dawnstitch.apk Dawnstitch-0.7.1-preview.apk
+          sha256sum Dawnstitch-0.7.1-preview.apk > SHA256SUMS.txt
+          gh release create v0.7.1-preview --target "$GITHUB_SHA" --prerelease \
+            --title 'Dawnstitch 0.7.1 · Android preview' \
+            --notes 'Tap links in notes to open the associated app or browser. Use Settings → Widgets to show completed agenda items. They are hidden by default. Dawnstitch has a new habits overview, four labelled tabs, a roomier day plan and a task list picker that fits narrow screens. All six widgets have new layouts and launcher previews. The list widget highlights overdue work and keeps upcoming tasks easy to scan. Scheduling an existing task from a free slot now keeps your edits.
 
           Before switching builds, export a fresh JSON backup and verify the file is saved outside the app. This preview uses a temporary signing key. Android may require uninstalling the previous version, which erases its data. Restore the JSON from Backup after installation, add your widgets again and check notification and alarm permissions.
 
           Android 9 or later with a current WebView. Tested with browser interaction checks and an Android 15 emulator. Physical launcher behaviour can vary.' \
-            Dawnstitch-0.7.0-preview.apk SHA256SUMS.txt
-          gh release view v0.7.0-preview --json url,assets
+            Dawnstitch-0.7.1-preview.apk SHA256SUMS.txt
+          gh release view v0.7.1-preview --json url,assets

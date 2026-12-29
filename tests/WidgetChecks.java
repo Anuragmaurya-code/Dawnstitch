@@ -112,6 +112,13 @@ public final class WidgetChecks extends Instrumentation {
         });
         Store.tick(c,"Read",today.toString(),1);
         factory.onDataSetChanged();
+        if(factory.getCount()!=119||factory.entries.stream().anyMatch(e->e.day.equals(today)&&"Read".equals(e.label))||
+            factory.entries.stream().noneMatch(e->e.day.equals(today.plusDays(1))&&"Read".equals(e.label)))throw new AssertionError("Agenda completion filter");
+        JSONObject prefs=Store.data(c);
+        prefs.getJSONObject("settings").put("showAgendaDone",true);
+        Store.write(c,prefs.toString());
+        factory.onDataSetChanged();
+        if(!Main.linkedInHost("www.linkedin.com")||Main.linkedInHost("linkedin.com.example.org"))throw new AssertionError("Profile routing");
         if(!Store.done(factory.entries.get(0).item,today))throw new AssertionError("Check-in did not refresh");
         Store.prefs(c).edit().putBoolean("lock",true).commit();
         try{factory.onDataSetChanged();if(factory.getCount()!=0)throw new AssertionError("Lock exposed plans");}

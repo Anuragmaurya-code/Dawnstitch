@@ -451,7 +451,7 @@ function detail(x,k){
   const cells=range(weekStart(month,p.first),42),l=log(x,k);
   modal(x.name,`<div class="stack" style="${tone(x.color)}">
   <div class="between">${btn('edit:'+x.id,svg('edit')+' Edit')+btn('analyze:'+x.id,svg('insights')+' Statistics')}</div>
-  ${x.details?`<p>${esc(x.details)}</p>`:''}
+  ${x.details?`<p>${linkedNotes(x.details)}</p>`:''}
   <div class="between">${icon('month:'+x.id+':-1','left','Previous month')}<b>${fmt(month,{month:'long',year:'numeric'})}</b>${icon('month:'+x.id+':1','right','Next month')}</div>
   <div class="cal">${cells.slice(0,7).map(d=>`<small>${dow(d)}</small>`).join('')}
   ${cells.map(d=>d.slice(0,7)===month.slice(0,7)?btn('detail:'+x.id+':'+d,+d.slice(-2),(done(x,d)?'filled ':'')+(d===k?'today ':'')+(log(x,d).n?'marked':''),fmt(d)):'<span></span>').join('')}</div>
@@ -538,7 +538,7 @@ function settings(){
   ${btn('archiveList','Archived items · '+db.items.filter(x=>x.archived).length)}
   ${btn('export','Export backup (.json)')+btn('restore','Restore backup')+btn('csv','Export activity (.csv)')}
   <small>Exports are unencrypted. Keep them private. Uninstalling clears local data. Custom audio and lock settings stay on this phone.</small>
-  </div></details><details><summary>About Dawnstitch</summary><div class="stack"><small>Android preview 0.7.0 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
+  </div></details><details><summary>About Dawnstitch</summary><div class="stack"><small>Android preview 0.7.1 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
   ${btn('intro','Quick tour')+btn('repo','Source, releases & feedback')}</div></details>${btn('prefs',t('save')+' settings','hot saveSettings')}`);
   installWheel('accent');
 }
@@ -673,7 +673,8 @@ function act(a,b,k,j,e){
     case 'export':case 'csv':return exportData(a==='csv');
     case 'restore':case 'ics':return openFile(a);
     case 'permissions':case 'battery':case 'appInfo':case 'sound':case 'exact':case 'notify':case 'repo':case 'lock':return bridge?.device(a);
-    case 'widgets':return modal('Home screen widgets','<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Swipe up on Agenda for 30 days of plans. Tap + to add a task, or the date to open Plan. Tap the List widget heading to choose its list. Swipe through habits vertically.</p>'+['Dashboard','Agenda','Lists','Habits','Progress','History'].map(n=>btn('pin:'+n,'Add '+({Agenda:'scrollable agenda',Dashboard:'daily dashboard',Lists:'task list'}[n]||n))).join(''));
+    case 'agendaDone':p.showAgendaDone=$('#agendaDone').checked;save();return;
+    case 'widgets':return modal('Home screen widgets',toggle('agendaDone','Show completed items in agenda',!!p.showAgendaDone)+'<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Swipe up on Agenda for 30 days of plans. Tap + to add a task, or the date to open Plan. Tap the List widget heading to choose its list. Swipe through habits vertically.</p>'+['Dashboard','Agenda','Lists','Habits','Progress','History'].map(n=>btn('pin:'+n,'Add '+({Agenda:'scrollable agenda',Dashboard:'daily dashboard',Lists:'task list'}[n]||n))).join(''));
     case 'pin':return bridge?.device(b);
     case 'intro':return intro();
     case 'begin':case 'later':p.seen=true;if(save()){closeSheet();if(a==='begin')choose()}return;
@@ -682,6 +683,7 @@ function act(a,b,k,j,e){
   render();
 }
 document.addEventListener('click',e=>{
+  if(e.target.id==='agendaDone')return act('agendaDone');
   const el=e.target.closest('[data-a]');if(!el)return;
   const [a,b,k,j]=el.dataset.a.split(':');act(a,b,k,j,e);
 });

@@ -47,7 +47,10 @@ public final class Main extends Activity {
         s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false);
         web.setWebViewClient(new WebViewClient(){
-            @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest r){return true;}
+            @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest r){
+                if(r.isForMainFrame()&&r.hasGesture()&&ROOT.equals(view.getUrl()))openWebLink(r.getUrl());
+                return true;
+            }
             @Override public void onPageFinished(WebView v,String url){
                 if(ROOT.equals(url)){loaded=true;deliver();}
             }
@@ -145,6 +148,22 @@ public final class Main extends Activity {
             tone.startTone(mode.equals("bright")?ToneGenerator.TONE_PROP_ACK:ToneGenerator.TONE_PROP_BEEP,120);
             web.postDelayed(tone::release,350);
         }catch(RuntimeException ignored){}
+    }
+    static boolean linkedInHost(String host){
+        return host!=null&&(host.equals("linkedin.com")||host.endsWith(".linkedin.com"));
+    }
+    private void openWebLink(Uri uri){
+        String host=uri.getHost();
+        if(host==null||host.isEmpty()||uri.getUserInfo()!=null||
+            !("https".equals(uri.getScheme())||"http".equals(uri.getScheme())))return;
+        Intent link=new Intent(Intent.ACTION_VIEW,uri).addCategory(Intent.CATEGORY_BROWSABLE);
+        if(linkedInHost(host)){
+            try{
+                startActivity(new Intent(link).setPackage("com.linkedin.android"));
+                return;
+            }catch(ActivityNotFoundException|SecurityException ignored){}
+        }
+        safely(()->startActivity(link));
     }
     private void safely(Runnable task){
         runOnUiThread(()->{try{task.run();}catch(Exception e){message("This device cannot open that option");}});

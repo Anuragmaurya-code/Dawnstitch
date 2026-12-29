@@ -103,10 +103,33 @@ function listConfig(id){
   modal('Widget list',select('filterList','Show',String(names.indexOf(config.list)),Object.fromEntries([['-1','All lists'],...names.map((n,i)=>[String(i),n])]))+btn('pickList','Save','hot'));
   sheet.querySelector('[data-a=pickList]').onclick=()=>{bridge?.setDashboard(id,JSON.stringify({list:names[+val('filterList')]||''}));closeSheet()};
 }
+// Only create web links from text. Leave the original notes intact for edits and exports.
+function linkedNotes(raw){
+  const text=String(raw||'').replace(/\\([.*_])/g,'$1');
+  const tokens=/\[([^\]\n]{1,180})\]\s*\((https?:\/\/[^\s<>]+?)\)(?=\s|[.,;!]|$)|\b(?:https?:\/\/|www\.)[^\s<>]+|\*\*([^*\n]+)\*\*/gi;
+  let html='',at=0;
+  for(const m of text.matchAll(tokens)){
+    html+=esc(text.slice(at,m.index));at=m.index+m[0].length;
+    if(m[3]){html+='<strong>'+esc(m[3])+'</strong>';continue}
+    let target=m[2]||m[0].replace(/[.,;:!?]+$/,'');
+    if(!m[2]){
+      if(target.endsWith(')')&&!target.includes('('))target=target.slice(0,-1);
+      at-=m[0].length-target.length;
+    }
+    try{
+      const url=new URL(/^www\./i.test(target)?'https://'+target:target);
+      if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();
+      const linkedin=/(^|\.)linkedin\.com$/.test(url.hostname);
+      const label=linkedin&&url.pathname.startsWith('/in/')?'Open LinkedIn profile':m[1]?m[1]+' · '+url.hostname:target;
+      html+='<a class="noteLink" href="'+esc(url.href)+'">'+esc(label)+' ↗</a>';
+    }catch{html+=esc(text.slice(m.index,at))}
+  }
+  return html+esc(text.slice(at));
+}
 function taskInfo(x,k){
   if(!x)return;
   const skip=refused(x,k);
-  modal(x.name,`<small>${esc(periodText(x,k))}${x.group&&x.group!==x.name?' · '+esc(x.group):''}</small><div class="notes">${esc(x.details)}</div>`+
+  modal(x.name,`<small>${esc(periodText(x,k))}${x.group&&x.group!==x.name?' · '+esc(x.group):''}</small><div class="notes">${linkedNotes(x.details)}</div>`+
    (x.steps||[]).map((s,i)=>btn('step:'+x.id+':'+k+':'+i,((log(x,k).checks||[]).includes(s)?'☑ ':'☐ ')+esc(s),'left')).join('')+
    (x.kind==='note'?'':btn('tick:'+x.id+':'+k,done(x,k)?'Undo completion':'Complete','hot')+btn((skip?'reopen:':'refuse:')+x.id+':'+k,skip?'Reopen':'Won’t do'))+
    `<div class="wrap">${btn('edit:'+x.id,svg('edit')+'Edit')+btn('moveDate:'+x.id+':'+k,x.scope?'Schedule':'Reschedule')+btn('duplicate:'+x.id,'Duplicate')+btn('delete:'+x.id,'Delete','danger')}</div>`+

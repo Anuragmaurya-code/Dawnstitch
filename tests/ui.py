@@ -270,5 +270,12 @@ for width in [320,375,390,600]:
   if name=='tasks':
    assert page.locator('.filters .grow').bounding_box()['height']<65
   if width==320:snap('narrow-'+name)
+page.evaluate(r"""taskInfo({...db.items[0],details:'**1\\. Example**\n[Open LinkedIn profile]\n(https://www.linkedin.com/in/example)\nhttps://example.org/a?b=2&c=3.\n<script>bad</script> [bad](javascript:bad)'},today())""")
+assert page.locator('.notes a').count()==2
+assert page.locator('.notes a').first.get_attribute('href')=='https://www.linkedin.com/in/example'
+assert page.locator('.notes script').count()==0
+tap('close');tap('settings');tap('widgets')
+page.check('#agendaDone')
+assert page.evaluate("JSON.parse(localStorage.getItem('dawn')).settings.showAgendaDone")
 assert not errors,errors
 browser.close()

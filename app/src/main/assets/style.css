@@ -240,3 +240,4 @@ dialog .wizard button{min-height:50px;font-size:15px;gap:6px}
  nav{bottom:12px;border-radius:25px;width:min(96%,650px);border:1px solid var(--line);box-shadow:0 8px 32px #0003}
 }
 @media(prefers-reduced-motion:reduce){.spark{display:none}}
+.noteLink{display:inline-block;max-width:100%;color:var(--link);font-weight:600;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere;padding:8px 0}.notes strong{display:inline-block;margin-top:6px}

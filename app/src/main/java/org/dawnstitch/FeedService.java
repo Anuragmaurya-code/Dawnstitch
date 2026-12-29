@@ -96,7 +96,7 @@ public final class FeedService extends RemoteViewsService {
                 .putExtra("item",item==null?"":item.optString("id"));
         }
     }
-    static List<Entry> build(List<JSONObject> items,LocalDate today){
+    static List<Entry> build(List<JSONObject> items,LocalDate today,boolean showDone){
         List<Entry> result=new ArrayList<>();
         int pending=tasks(items,today,"",true).size();
         items.sort(Comparator.comparing(x->x.optString("time")));
@@ -107,6 +107,7 @@ public final class FeedService extends RemoteViewsService {
             boolean badge=i==0&&pending>0;
             for(JSONObject x:items){
                 if(Store.habit(x)&&!x.optBoolean("agendaVisible",true)||!Store.due(x,d)||Store.log(x,d).optBoolean("skip"))continue;
+                if(!showDone&&Store.done(x,d))continue;
                 if(i>0&&result.size()==before)result.add(new Entry(d,null,d.format(heading),"plan"));
                 if(badge&&!x.optString("time").isEmpty()){
                     result.add(pendingRow(d,pending));badge=false;
@@ -149,7 +150,7 @@ public final class FeedService extends RemoteViewsService {
             first=prefs==null?1:prefs.optInt("first",1);
             List<JSONObject> items=Store.items(db);
             if(dashboardId>=0)entries=Dashboard.rows(c,dashboardId,today);
-            else if("Agenda".equals(mode))entries=build(items,today);
+            else if("Agenda".equals(mode))entries=build(items,today,prefs!=null&&prefs.optBoolean("showAgendaDone"));
             else if("Lists".equals(mode))entries=tasks(items,today,listName(c,widgetId),false);
             else{
                 List<Entry> rows=new ArrayList<>();
