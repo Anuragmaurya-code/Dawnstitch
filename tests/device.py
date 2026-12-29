@@ -13,17 +13,26 @@ def tap(node):
     adb('shell','input','tap',(l+r)//2,(t+b)//2)
 
 def wait_for(text,screen):
-    for _ in range(8):
+    # UI Automator can exit successfully during a window transition without
+    # producing a hierarchy. Never parse an adb diagnostic or a stale screen.
+    for attempt in range(8):
         time.sleep(3)
+        tree=f'/data/local/tmp/dawnstitch-{screen}-{attempt}.xml'
         try:
-            adb('shell','uiautomator','dump','/sdcard/tree.xml')
-        except subprocess.CalledProcessError as error:
-            if error.returncode != 137:raise
+            adb('shell','rm','-f',tree)
+            status=adb('shell','uiautomator','dump',tree)
+            if b'ERROR' in status:
+                print(status.decode(errors='replace'),flush=True)
+                continue
+            raw=adb('shell','cat',tree)
+            root=ET.fromstring(raw)
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired,ET.ParseError) as error:
+            print(f'Waiting for {screen} hierarchy ({attempt+1}/8): {error}',flush=True)
             continue
-        raw=adb('exec-out','cat','/sdcard/tree.xml')
+        finally:
+            adb('shell','rm','-f',tree)
         Path('screens/'+screen+'.xml').write_bytes(raw)
         Path('screens/'+screen+'.png').write_bytes(adb('exec-out','screencap','-p'))
-        root=ET.fromstring(raw)
         if b"Pixel Launcher isn" in raw:
             # The stock test image can show a launcher timeout during its first boot.
             btn=root.find(".//node[@text='Wait']")

@@ -204,6 +204,7 @@ public final class WidgetChecks extends Instrumentation {
             if(!selected.completed||!selected.title().equals("Week")||!"Named".equals(selected.section)
                 ||FeedService.listFilter(c,733).completed)throw new AssertionError("Custom list or completion preferences leaked");
         }finally{
+            evaluate(web,"closeSheet()");
             Store.prefs(c).edit().remove("dashboard733").remove("dashboard734").commit();
         }
     }
