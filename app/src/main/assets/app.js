@@ -3,6 +3,10 @@ const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const bridge=window.Dawn, sheet=$('#sheet');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
+  inbox:'M3 6q0-2 2-2h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2zM3 13h5l2 3h4l2-3h5',
+  star:'M12 2.5l3 6.2 6.8 1-4.9 4.8 1.1 6.8-6-3.2-6 3.2 1.1-6.8-4.9-4.8 6.8-1Z',
+  down:'M6 9l6 6 6-6',up:'M6 15l6-6 6 6',circle:'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0',
+  dots:'M5 12h.1M12 12h.1M19 12h.1',repeat:'M3 10V8a3 3 0 0 1 3-3h14l-3-3M20 5l-3 3M21 14v2a3 3 0 0 1-3 3H4l3-3M4 19l3 3',
   trend:'M3 18l6-7 4 4 8-10M15 5h6v6',
   flame:'M12 22C2 21 3 13 6 8L8 12C12 8 11 3 10 2C20 6 24 20 12 22ZM12 21Q8 19 12 14Q16 19 12 21',
   cup:'M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2Q2 11 7 11M18 5h4Q22 11 17 11M12 14v6M7 21h10',
@@ -19,7 +23,7 @@ const paths={
   sun:'M3 14a9 9 0 0 1 18 0ZM5 18h14M9 22h6M6 12l4-4 3 3 5-5',
   copy:'M9 9h12v12H9ZM5 15H3V3h12v2', edit:'M4 16L17 3l4 4L8 20l-5 1Z',clock:'M12 7v5l4 2M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0'
 };
-const svg=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`;
+const svg=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n==='dots'?3:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`;
 const btn=(a,label,cl='',aria='')=>`<button type="button" class="${cl}" data-a="${esc(a)}" ${aria?`aria-label="${esc(aria)}"`:''}>${label}</button>`;
 const icon=(a,n,label)=>btn(a,svg(n),'round',label);
 const uid=()=>Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
@@ -28,7 +32,6 @@ function load(){
   const s=bridge?bridge.read():localStorage.getItem('dawn');
   if(s){
     const saved=validate(JSON.parse(s));
-    if(saved.settings.accent==='#ffb481')saved.settings.accent='#55c778';
     return saved;
   }
   return {version:1,items:[],settings:{...defaults}};
@@ -77,13 +80,13 @@ function celebrate(ev){
 function week(){
   return `<div class="week dates">${range(weekStart(day,p.first),7).map(k=>btn('day:'+k,`<span>${dow(k)}</span>${+k.slice(-2)}`,k===day?'selected':k===today()?'today':'',fmt(k))).join('')}</div>`;
 }
-function tabs(a,items,current){return `<div class="tabs">${items.map(i=>btn(a+':'+i,i,i===current?'active':'')).join('')}</div>`}
+function tabs(a,items,current){return `<div class="tabs">${items.map(i=>btn(a+':'+i,a==='mode'&&i==='Tick'?'Check-in':i,i===current?'active':'')).join('')}</div>`}
 const relevant=(x,k)=>due(x,k)||habit(x)&&k<today()&&k<x.start;
 const categoryItems=()=>active().filter(y=>tab==='tasks'?!habit(y):habit(y)&&relevant(y,day));
 function groups(){
   const g=unique(categoryItems().map(x=>x.group));
   if(!g.includes(group))group='';
-  return g.length?`<div class="scroll categories">${g.map((s,i)=>btn('group:'+i,'◇  '+esc(s),'chip '+(group===s?'selected':'ghost'))).join('')}</div>`:'';
+  return g.length>1||group?`<div class="categories">${g.map((s,i)=>btn('group:'+i,esc(s),'chip '+(group===s?'selected':'ghost'))).join('')}</div>`:'';
 }
 function heat(x,k,interactive=false){
   const first=add(weekStart(k,p.first),-20*7),ds=range(first,147);
@@ -91,7 +94,7 @@ function heat(x,k,interactive=false){
   for(let i=0;i<21;i++){
     const d=ds[7*i];
     if(i===0||d.slice(5,7)!==ds[7*i-7].slice(5,7)){
-      if(i<19&&!(i===0&&d.slice(5,7)!==ds[14].slice(5,7)))labels+=`<span style="grid-column:${i+1}/span 3">${fmt(d,{month:'short'})} ’${d.slice(2,4)}</span>`;
+      if(i<19&&!(i===0&&d.slice(5,7)!==ds[14].slice(5,7)))labels+=`<span style="grid-column:${i+1}/span 3">${fmt(d,{month:'short'})}</span>`;
     }
   }
   return `<div class="matrix"><div class="months">${labels}</div><div class="letters">${ds.slice(0,7).map((d,i)=>`<span>${i%2?'':dow(d)[0]}</span>`).join('')}</div><div class="heat">${ds.map(d=>{
@@ -109,46 +112,89 @@ function card(x,k){
   const m=x.kind==='measure',w=mode==='Weekly',s=stats(x,today(),p.first),list=range(weekStart(k,p.first),7);
   const info=(s.current+' '+(x.kind==='week'?'wk':'day')+' streak')+(w?'  ·  '+weekly(x,k,p.first)+'/'+(x.kind==='week'?x.goal:list.filter(d=>due(x,d)).length)+' days':'')+(m?'  ·  '+value(x,k)+' / '+x.goal+' '+esc(x.unit):'')+(log(x,k).skip?' · Rest':'');
   return `<section class="card routine" style="--c:${x.color}"><div class="row">
-    ${btn('detail:'+x.id+':'+k,`<span class="badge">${esc(x.icon)}</span><span class="grow"><h3>${esc(cleanName(x))}</h3><small>♨  ${info}</small></span>`,'bare grow left')}
+    ${btn('detail:'+x.id+':'+k,`<span class="badge">${esc(x.icon)}</span><span class="grow"><h3>${esc(cleanName(x))}</h3><small>${info}</small></span>`,'bare grow left')}
     ${w?'':m?btn('amount:'+x.id+':'+k,svg('edit'),'bare tool','Set amount')+tick(x,k):tick(x,k)}
-    ${btn('edit:'+x.id,'⋮','bare more','Edit '+x.name)}</div>
+    ${btn('edit:'+x.id,svg('dots'),'bare more','Edit '+x.name)}</div>
     ${w||m?`<div class="week logweek">${list.map(d=>btn('quick:'+x.id+':'+d,`<span>${dow(d).slice(0,2)}</span><b>${m?value(x,d)||'–':done(x,d)?'✓':log(x,d).skip?'–':''}</b>`,(done(x,d)?'yes ':'')+(d===today()?'now ':d>today()?'later':''),fmt(d))).join('')}</div>`:heat(x,k,true)}
   </section>`;
 }
-function empty(text,a,label){return `<div class="empty stack"><p>${esc(text)}</p>${btn(a,label,'hot')}</div>`}
+// Small landscape shared by the daily overview and the empty states.
+function landscape(){
+  return `<svg viewBox="0 0 360 132" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+   <defs>
+    <linearGradient id="sky" x1="0" y1=".45" x2="1" y2=".85"><stop stop-color="#152c34"/><stop offset=".46" stop-color="#264956"/><stop offset=".78" stop-color="#ad7d70"/><stop offset="1" stop-color="#ffbd82"/></linearGradient>
+    <linearGradient id="light" x2="0" y2="1"><stop stop-color="#fff3bc"/><stop offset="1" stop-color="#ffae67"/></linearGradient>
+   </defs>
+   <path fill="url(#sky)" d="M0 0h360v132H0z"/>
+   <g fill="#ffe7b8"><circle cx="280" cy="65" r="54" opacity=".07"/><circle cx="280" cy="65" r="42" opacity=".12"/><circle cx="280" cy="65" r="30" fill="url(#light)"/>
+    <path d="M204 18l1.4 4.6L210 24l-4.6 1.4L204 30l-1.4-4.6L198 24l4.6-1.4zM326 38l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><circle cx="235" cy="43" r="1.2"/><circle cx="305" cy="18" r="1.2"/><circle cx="176" cy="53" r="1"/></g>
+   <path fill="#925f58" d="M130 104L217 62 236 70 278 91 335 57 360 45V132H130Z"/>
+   <path fill="#544d52" d="M135 113L212 73 260 90 314 68 345 78 360 71V132H135Z"/>
+   <path fill="#324853" d="M0 90Q70 66 156 83T248 99L301 85 360 68V132H0Z"/>
+   <path fill="#203740" d="M0 75Q72 63 191 99T360 90V132H0Z"/>
+   <path fill="#142a32" d="M0 112Q104 85 174 103T268 116Q323 105 360 96V132H0Z"/>
+   <path d="M206 135Q213 114 283 113T286 99Q251 97 288 90" fill="none" stroke="#ffdc9d" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 5"/>
+  </svg>`;
+}
+function overview(items){
+  const eligible=items.filter(x=>due(x,day)&&!refused(x,day));
+  const count=eligible.filter(x=>done(x,day)).length;
+  if(!eligible.length)return '';
+  return `<div class="sunrise">${landscape()}<div class="dawnText"><strong>${count}<span> / ${eligible.length}</span></strong>
+    <p>${count===eligible.length?'All habits complete':'Habits completed'}</p>
+    <progress aria-label="Habit progress" value="${count}" max="${eligible.length}"></progress></div></div>`;
+}
+function empty(text,a,label,caption=''){
+  return `<section class="empty">${landscape()}<h3>${esc(text)}</h3>${caption?'<p>'+esc(caption)+'</p>':''}${a?btn(a,label,'soft'):''}</section>`;
+}
 function home(){
   const all=categoryItems(),selectors=groups();
   const shown=all.filter(x=>(!group||x.group===group)&&(mode==='Weekly'||(mode==='Measure')===(x.kind==='measure')));
-  return tabs('mode',['Measure','Tick','Weekly'],mode)+selectors+
-    (shown.map(x=>card(x,day)).join('')||empty('No '+(mode==='Measure'?'measured goals':'habits')+' for this day.', 'new:'+(mode==='Weekly'?'week':mode==='Measure'?'measure':'build'),'+ New habit'));
+  return overview(all)+tabs('mode',['Tick','Measure','Weekly'],mode)+selectors+
+    (shown.map(x=>card(x,day)).join('')||empty('No '+(mode==='Measure'?'measured goals':'habits')+' for this day.', 'new:'+(mode==='Weekly'?'week':mode==='Measure'?'measure':'build'),svg('plus')+' New habit'));
+}
+function excerpt(x){
+  // Keep all source text in the details sheet. Avoid showing half a URL or list markers in a row.
+  const text=x.details.split(/\r?\n/).map(line=>line.trim()).find(Boolean)||'';
+  return text.replace(/https?:\/\/\S+/gi,'Link').replace(/\\([.*_-])/g,'$1').replace(/\*\*/g,'').replace(/\s+\d+\.\s*$/,'').slice(0,180);
 }
 function plan(){
   const list=active().filter(x=>due(x,day)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
   const now=new Date(),current=now.getHours()*60+now.getMinutes();
-  let last=420,occupied=0,marker=day===today()?`<div class="moment"><b>${hm(current)}</b><i></i></div>`:'';
-  const gap=(from,to)=>`<div class="gap"><small>◷  ${Math.floor((to-from)/60)?Math.floor((to-from)/60)+'h ':''}${(to-from)%60?((to-from)%60)+'m ':''}gap</small>${btn('slot:'+hm(from).replace(':','-')+':'+(to-from),'+   Plan this slot   ☷','chip ghost')}</div>`;
+  let last=420,occupied=0,marker=day===today()?`<div class="moment"><i></i><b>Now · ${hm(current)}</b></div>`:'';
+  function gap(from,to){
+    const duration=to-from;
+    const label=[Math.floor(duration/60)?Math.floor(duration/60)+'h':'',duration%60?duration%60+'m':''].filter(Boolean).join(' ');
+    return btn('slot:'+hm(from).replace(':','-')+':'+duration,svg('plus')+label+' free','gap bare','Plan this slot, '+hm(from)+' to '+hm(to));
+  }
   const late=pendingRows().filter(([x,k])=>!x.undated&&k<today()).length;
-  let html=week()+(late?btn('view:Pending',late+' overdue · See all pending','late bare'):'')+`<div class="row planbar">${icon('prev','left','Previous week')}${btn('today',dow(day)+', '+fmt(day),'bare grow')+icon('next','right','Next week')+icon('copy','copy','Copy day')+btn('share','↥','bare tool','Share plan')+btn('ics','Import','chip ghost')}</div><div class="rail">`;
+  const any=list.filter(x=>!x.time);
+  let html=`<section class="calendarBox"><div class="row planbar">${icon('prev','left','Previous week')+btn('today',fmt(day,{month:'long',year:'numeric'})+svg('down'),'bare')+icon('next','right','Next week')}<span class="grow"></span>${icon('copy','copy','Copy day')+icon('planMenu','dots','Plan options')}</div>${week()}</section>`;
+  if(late)html+=btn('view:Pending',svg('clock')+late+' overdue'+svg('right'),'late warning');
+  if(any.length)html+='<section class="card anytime"><h3 class="eyebrow">Any time</h3>'+any.map(x=>taskRow(x,day)).join('')+'</section>';
+  if(list.length===any.length)return html+empty('No time blocks', 'slot:07-00:900',svg('plus')+' Plan a time');
+  html+='<div class="rail">';
   for(const x of list){
     if(!x.time)continue;
     const start=mins(x.time),end=start+x.duration;
     if(start>last)html+=gap(last,start);
     if(current<start){html+=marker;marker=''}
-    html+=`<div class="event" style="--c:${x.color}"><small>${x.time}</small><span class="badge">${esc(x.icon)}</span>
-    ${btn((habit(x)?'detail:':'openTask:')+x.id+':'+day,`<span><small>${x.time} – ${hm(end)} · ${x.duration} min${start<occupied?' · Overlap':''}</small><h3 class="${done(x,day)?'strike':''}">${esc(cleanName(x))}</h3></span>`,'bare grow left')}
+    const when=x.time+' – '+hm(end%1440)+(end>=1440?' +1':'');
+    html+=`<div class="event" style="--c:${x.color}"><span class="badge">${esc(x.icon)}</span>
+    ${btn((habit(x)?'detail:':'openTask:')+x.id+':'+day,`<span class="grow"><h3 class="${done(x,day)?'strike':''}">${esc(cleanName(x))}</h3><small>${when} · ${x.duration} min</small>${start<occupied?'<small class="overlap">Overlaps earlier block</small>':''}</span>`,'bare grow left')}
     ${tick(x,day,'circle')}</div>`;
     last=Math.max(last,end);occupied=Math.max(occupied,end);
   }
   html+=marker;
   if(last<1320)html+=gap(last,1320);
-  const any=list.filter(x=>!x.time);
-  return html+'</div>'+(any.length?'<small>Any time</small>'+any.map(x=>taskRow(x,day)).join(''):'');
+  return html+'</div>';
 }
 function taskRow(x,k){
-  return `<div class="todo" style="--c:var(--accent)"><div class="row">${tick(x,k,'circle')}
-    ${btn((habit(x)?'detail:':'openTask:')+x.id+':'+k,`<span class="grow"><h3 class="${done(x,k)?'strike':''}">${esc(x.name)}</h3><small>${esc([refused(x,k)?'Won’t do':'',x.time,x.group,x.details.slice(0,120)].filter(Boolean).join(' · '))}</small></span>`,'grow bare left')}
-    ${btn('edit:'+x.id,svg('right'),'bare tool','Edit '+x.name)}</div>
-    ${x.steps.map((s,i)=>btn('step:'+x.id+':'+k+':'+i,((log(x,k).checks||[]).includes(s)?'☑ ':'☐ ')+esc(s),'bare subtask')).join('')}</div>`;
+  const meta=[refused(x,k)?'Won’t do':'',x.time,x.group!==x.name?x.group:''].filter(Boolean);
+  return `<div class="todo" style="--c:${x.color}"><div class="row">${tick(x,k,'circle')}
+    ${btn((habit(x)?'detail:':'openTask:')+x.id+':'+k,`<span class="grow"><h3 class="${done(x,k)?'strike':''}">${esc(x.name)}</h3>${meta.length?'<small class="stamp">'+esc(meta.join(' · '))+'</small>':''}${x.details?'<small class="excerpt">'+esc(excerpt(x))+'</small>':''}</span>`,'grow bare left')}
+    ${btn('edit:'+x.id,svg('edit'),'bare tool','Edit '+x.name)}</div>
+    ${x.steps.map((s,i)=>btn('step:'+x.id+':'+k+':'+i,svg((log(x,k).checks||[]).includes(s)?'complete':'circle')+esc(s),'bare subtask')).join('')}</div>`;
 }
 function taskDates(x){
   if(x.undated)return [];
@@ -159,46 +205,58 @@ function taskDates(x){
   for(let j=0;j<(x.repeat==='yearly'?2923:370)&&(!x.end||k<=x.end);j++,k=add(k,1))if(due(x,k)){a.push(k);if(!done(x,k)&&!refused(x,k))break}
   return a;
 }
-let taskView='Timeline',searchOpen=false;
+let taskView='Planner',searchOpen=false;
 const expanded=new Set();
 function tasks(){
-  const bar=`<div class="row"><div class="grow">${tabs('view',['Timeline','Pending','Planner'],taskView)}</div>${icon('find','search','Search tasks')}</div>`+(searchOpen?`<input id="search" type="search" placeholder="Search tasks" value="${esc(search)}">`:'');
+  const bar=tabs('view',['Planner','Pending','Timeline'],taskView==='All Tasks'?'Timeline':taskView)+
+    (searchOpen?`<input id="search" type="search" placeholder="Search tasks" aria-label="Search tasks" value="${esc(search)}">`:'');
   if(taskView==='Pending')return bar+planner(true);
   if(taskView==='Planner')return bar+planner();
-  const selectors=groups(),timeline=taskView==='Timeline';
+  const timeline=taskView==='Timeline';
   const list=categoryItems().filter(x=>(!timeline||!x.scope)&&(!group||x.group===group)&&[x.name,x.details,x.group,...x.steps].join(' ').toLowerCase().includes(search.toLowerCase()));
   const dates=new Map();
   if(timeline)for(const k of range(add(day,-6),8))dates.set(k,[]);
   for(const x of list){
-    const keys=timeline?unique([...dates.keys(),...taskDates(x)]).filter(k=>due(x,k)):taskDates(x);
+    const keys=timeline?unique([...range(add(day,-6),8),...taskDates(x)]).filter(k=>due(x,k)):taskDates(x);
     for(const k of keys){
       if(!timeline&&(taskMode==='Completed'&&!done(x,k)||taskMode==='Open'&&(refused(x,k)||done(x,k)||x.kind==='note')))continue;
       if(!dates.has(k))dates.set(k,[]);
       dates.get(k).push(x);
     }
   }
-  const keys=[...dates.keys()].sort().reverse();
+  const distance=k=>Math.abs(date(k)-date(day));
+  const keys=[...dates.keys()].sort((a,b)=>distance(a)-distance(b)||b.localeCompare(a));
   const groupsHtml=keys.map(k=>{
-    const a=dates.get(k),completed=a.filter(x=>done(x,k)),open=a.filter(x=>!done(x,k));
-    if(!a.length&&(search||group))return '';
-    return `<section class="taskday ${k===today()?'present':''}"><div class="row"><h3 class="grow">${fmt(k)}  <small>${dow(k)}</small>${k===today()?'<em>TODAY</em>':''}</h3><small>${a.length?completed.length+'/'+a.length:''}</small>${btn('dated:'+k,'+','bare tool','New task '+k)}</div>
+    const a=dates.get(k).sort((x,y)=>x.time.localeCompare(y.time)),completed=a.filter(x=>done(x,k)),open=a.filter(x=>!done(x,k));
+    if(!a.length&&(search||group||k!==day&&k!==add(day,-1)))return '';
+    return `<section class="taskday card ${k===today()?'present':''}"><div class="row"><h3 class="grow">${k===today()?'Today':dow(k)} · ${fmt(k,{month:'short',day:'numeric',...(k.slice(0,4)!==today().slice(0,4)?{year:'numeric'}:{})})}</h3><small>${a.length?completed.length+' / '+a.length:''}</small>${btn('dated:'+k,svg('plus'),'bare tool','New task '+k)}</div>
     ${open.map(x=>taskRow(x,k)).join('')}
-    ${completed.length&&timeline?btn('expand:'+k,(expanded.has(k)?'⌄':'›')+'  Completed '+completed.length,'bare muted'):''}
-    ${!timeline||expanded.has(k)?completed.map(x=>taskRow(x,k)).join(''):''}
-    ${timeline&&a.length?btn('dated:'+k,'⊞   Add task','muted bare'):''}</section>`;
+    ${completed.length&&timeline?btn('expand:'+k,svg(expanded.has(k)?'down':'right')+'Completed ('+completed.length+')','bare muted'):''}
+    ${!timeline||expanded.has(k)?completed.map(x=>taskRow(x,k)).join(''):''}</section>`;
   }).join('');
   const floating=list.filter(x=>x.undated&&(timeline||taskMode==='All'||(taskMode==='Completed'?done(x,x.start):!done(x,x.start)&&!refused(x,x.start))));
-  return bar+(timeline?btn('view:All Tasks','All tasks & history','bare muted'):'' )+selectors+(floating.length?'<h3>No date</h3>'+floating.map(x=>taskRow(x,x.start)).join(''):'')+
-    (timeline?'':tabs('tasks',['Open','Completed','All'],taskMode))+(groupsHtml||empty('No matching tasks.','new:task','+ Add task'));
+  const inbox=floating.length?'<section class="card"><h3>No date</h3>'+floating.map(x=>taskRow(x,x.start)).join('')+'</section>':'';
+  return bar+`<div class="between">${btn(timeline?'view:All Tasks':'view:Timeline',svg(timeline?'clock':'left')+(timeline?'All tasks & history':'Back to timeline'),'bare link')+btn('timelineList',esc(group||'All lists')+svg('down'),'bare chooseGroup')}</div>`+
+    (timeline?'':tabs('tasks',['Open','Completed','All'],taskMode))+inbox+(groupsHtml||(!inbox?empty('No matching tasks.','new:task','+ Add task'):''));
 }
 function render(){
-  document.body.dataset.theme=p.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'midnight':'paper'):p.theme;
-  document.body.dataset.font=p.font;document.documentElement.style.setProperty('--accent',p.accent);
-  const title=day===today()?t('today')+', '+fmt(day):dow(day)+', '+fmt(day);
-  $('#app').innerHTML=`<div class="between head">${btn('today',title,'bare grow left dateTitle')+icon('tab:insights','insights','Insights')+icon('backup','backup','Local backup')+icon('settings','settings',t('settings'))}</div><div class="stack">${({habits:home,plan,tasks,insights})[tab]()}</div>`;
-  $('nav').innerHTML=tab==='insights'?'':`<div class="dock">${['habits','plan','tasks'].map(n=>btn('tab:'+n,svg(n)+(n===tab?t(n):''),n===tab?'current':'',t(n))).join('')}</div>${btn('add',svg(tab==='plan'?'clock':'plus'),'add hot',t('add'))}`;
-  const selected=$('.liststrip .on');if(selected)selected.parentElement.scrollLeft=selected.offsetLeft-selected.parentElement.offsetLeft-18;
-  if(tab==='insights')$('.head').innerHTML='<div class="reportTitle">'+svg('trend')+' Analytics</div>'+icon('tab:habits','close','Close analytics');
+  const light=p.theme==='paper'||p.theme==='system'&&matchMedia('(prefers-color-scheme: light)').matches;
+  document.body.dataset.theme=light?'paper':p.theme==='system'?'midnight':p.theme;
+  document.body.dataset.font=p.font;
+  document.body.dataset.tab=tab;
+  document.documentElement.style.setProperty('--accent',p.accent);
+  // Keep text and icons legible for any custom colour.
+  const rgb=p.accent.slice(1).match(/../g).map(n=>parseInt(n,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
+  const lum=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+  document.body.style.setProperty('--ink',lum>.18?'#081311':'#fff');
+  document.body.style.setProperty('--link',light?(lum>.13?'#126453':p.accent):(lum<.34?'color-mix(in srgb,var(--accent),white 62%)':p.accent));
+  const dateText=(day===today()?t('today'):dow(day))+', '+fmt(day);
+  const heading=tab==='habits'?'Dawnstitch':tab==='plan'?'Day plan':t(tab);
+  const title=`<span class="pageTitle">${tab==='habits'?svg('sun'):''}${esc(heading)}</span>`;
+  const tools=(tab==='tasks'?icon('find','search',searchOpen?'Close search':'Search tasks'):'')+icon('backup','backup','Local backup')+icon('settings','settings',t('settings'));
+  $('#app').innerHTML=`<header class="between head">${tab==='insights'?title:btn('today',title+'<small>'+esc(dateText)+svg('down')+'</small>','bare dateTitle grow')}${tools}</header><div class="stack page">${({habits:home,plan,tasks,insights})[tab]()}</div>`;
+  $('nav').innerHTML=['habits','plan','add','tasks','insights'].map(n=>n==='add'?btn('add',svg('plus'),'add hot',t('add')):btn('tab:'+n,svg(n)+'<span>'+t(n)+'</span>',n===tab?'current':'',t(n))).join('');
+  $('nav .current')?.setAttribute('aria-current','page');
 }
 
 const field=(id,title,v='',type='text',attrs='')=>`<label>${esc(title)}<input type="${type}" id="${id}" value="${esc(v)}" ${attrs}></label>`;
@@ -222,11 +280,11 @@ function editor(x,copy=false){
   modal(exists?'Edit '+(habit(x)?'habit':x.kind):kinds[x.kind],
   `<p class="muted">${titles[x.kind]}</p>
   ${field('name','Name',x.name,'text','maxlength="160" placeholder="Give it a name"')}
-  <div class="row">${field('emoji','Any emoji / icon',x.icon,'text','maxlength="12"')+field('color','Colour',x.color,'color')}</div>
-  <details><summary>Suggested icons</summary><div class="scroll">${['🌿','🏃','💧','📚','🎧','🍎','🥗','🧘','🫶','💊','☀️','☕','🌙','🧠','🎨','🏋️','✍️','🎸','💻','💰','🚲','🌱','✨','❤️','🛌','🚭'].map(e=>btn('emoji:'+e,e,'round')).join('')}</div></details>
+  <div class="row">${field('emoji','Icon',x.icon,'text','maxlength="12"')+field('color','Colour',x.color,'color')}</div>
+  <details><summary>Suggested icons</summary><div class="wrap icons">${['🌿','🏃','💧','📚','🎧','🍎','🥗','🧘','🫶','💊','☀️','☕','🌙','🧠','🎨','🏋️','✍️','🎸','💻','💰','🚲','🌱','✨','❤️','🛌','🚭'].map(e=>btn('emoji:'+e,e,'round')).join('')}</div></details>
   <section class="groupPicker">
     <label for="group">${habit(x)?'Category':'List'}</label>
-    <div class="groupField"><input id="group" type="text" autocomplete="off" value="${esc(x.group)}" placeholder="Type or choose">
+    <div class="groupField"><input id="group" type="text" autocomplete="off" value="${esc(x.group)}" placeholder="Choose or type a name">
       <button type="button" id="toggleGroups" aria-controls="groupChoices" aria-label="Show or hide suggestions" aria-expanded="${habit(x)&&!exists}"></button>
     </div>
     <div id="groupChoices" ${habit(x)&&!exists?'':'hidden'}>
@@ -241,7 +299,7 @@ function editor(x,copy=false){
   <div id="days" class="wrap">${range(weekStart(today(),p.first),7).map(d=>toggle('wd'+weekday(d),dow(d),x.days.includes(weekday(d)))).join('')}</div>
   <div class="grid">${field('start','Start date',x.start,'date')+field('end','End (optional)',x.end,'date')}</div>
   <div class="grid">${field('time','Plan time',x.time,'time')+field('duration','Minutes',x.duration,'number')}</div>
-  ${task?area('steps','Subtasks · one per line',x.steps.join('\n')):''}
+  ${task?'<details '+(x.steps.length?'open':'')+'><summary>Subtasks</summary>'+area('steps','One per line',x.steps.join('\n'))+'</details>':''}
   ${area('details','Details',x.details)}
   <div class="card stack"><h3>Local reminders</h3>
   ${field('alarms','Times (24h, comma separated)',x.alarms.join(', '),'text','placeholder="08:00, 19:30"')}
@@ -290,8 +348,7 @@ function editor(x,copy=false){
     const sample=()=>{const el=sheet.querySelector('.preview');el.textContent=val('emoji');el.style.background=val('color')+'36';$('#name').style.borderColor=val('color')};
     $('#color').oninput=$('#emoji').oninput=sample;
     sheet.querySelectorAll('[data-a^="emoji:"]').forEach(el=>el.onclick=()=>{$("#emoji").value=el.textContent;sample()});
-    pages[0].insertAdjacentHTML('beforeend',`<div class="samples">${['#fa7778','#ff995e','#70adff','#aa95ff','#d28bff','#7fdaa5','#65ced0','#ff9879'].map(c=>`<button type="button" aria-label="${c}" style="--color:${c}" data-paint="${c}"></button>`).join('')}</div>`);
-    sheet.querySelectorAll('[data-paint]').forEach(el=>el.onclick=()=>{$('#color').value=el.dataset.paint;$('#color').dispatchEvent(new Event('input'))});sample();
+    sample();
     host.querySelector('.wizard').append(submit);submit.classList.remove('wide');
     let stage=0;
     function show(i){
@@ -313,6 +370,13 @@ function editor(x,copy=false){
     show(0);
   }
   installWheel('color');
+  if(task||exists||x.kind==='note'){
+    const icons=$('#emoji').closest('.row'),appearance=document.createElement('details');
+    const wheel=icons.nextElementSibling,suggestions=wheel.nextElementSibling;
+    appearance.innerHTML='<summary>Icon and colour</summary>';
+    icons.before(appearance);
+    appearance.append(icons,wheel,suggestions);
+  }
   if(task){
     const reminders=$('#alarms').closest('.card');
     reminders.querySelector('h3').remove();
@@ -406,7 +470,7 @@ function insights(){
   const insight=(symbol,headline,caption)=>`<div class="row"><span class="mini">${svg(symbol)}</span><div class="grow"><b>${esc(headline)}</b><small>${esc(caption)}</small></div></div>`;
   return `<div class="report stack">
     <div class="between switcher">${a.length>1?icon('cycle:-1','left','Previous habit'):''}
-    ${btn('pickHabit',`<span>${esc(x.icon)}</span><b>${esc(cleanName(x))}</b>⌄`,'bare grow','Choose habit')}
+    ${btn('pickHabit',`<span>${esc(x.icon)}</span><b>${esc(cleanName(x))}</b>${svg('down')}`,'bare grow','Choose habit')}
     ${a.length>1?icon('cycle:1','right','Next habit'):''}</div>
     <div class="dots">${index+1} of ${a.length} ${a.length<=10?a.map((y,i)=>`<i class="${index===i?'here':''}"></i>`).join(''):''}</div>
     <div class="grid trio">${[s.current,s.best,s.hits].map((v,i)=>`<div class="score" style="--tone:${['#ff9e62','#f2cc48','#63d58a'][i]}">${svg(['flame','cup','complete'][i])}<strong>${v}</strong><small>${['Current streak','Best streak','Completions'][i]}</small><span>${[length(s.best-s.current+1)+' to beat',w?'Weeks':'Days',s.total?pct(s.hits,s.total)+'% overall':'No history'][i]}</span></div>`).join('')}</div>
@@ -429,38 +493,39 @@ function insights(){
 }
 function settings(){
   const locked=bridge?.locked();
-  modal(t('settings'),`<h3>Appearance</h3><div class="grid">
+  modal(t('settings'),`<div class="grid actions">${btn('widgets',svg('plan')+'Widgets')+btn('manage',svg('habits')+'Habits')+btn('ics',svg('backup')+'Import')+btn('backup',svg('inbox')+'Backup')}</div>
+  <details open><summary>Appearance</summary><div class="stack"><div class="grid">
   ${select('theme','Theme',p.theme,{midnight:'Midnight',paper:'Paper',forest:'Forest',amoled:'AMOLED',system:'Device'})}
   ${select('font','Typeface',p.font,{sans:'Sans',serif:'Serif',mono:'Monospace',round:'Rounded'})}
   ${select('lang','Navigation & dates',p.lang,{en:'English',hi:'हिन्दी',de:'Deutsch',es:'Español'})}
   ${select('first','Week begins',p.first,{0:'Sunday',1:'Monday',6:'Saturday'})}
   ${select('home','Open on',p.home,{habits:'Habits',plan:'Plan',tasks:'Tasks',insights:'Insights'})}
   ${field('accent','Accent',p.accent,'color')}</div>
-  <div class="scroll">${['#55c778','#ffc1b2','#ffc265','#f6d777','#d5eb90','#b0efa3','#82debf','#83dbea','#94c4ff','#b8adff','#d7abf8','#efaddc','#ff96ad','#f4ebe2'].map(s=>btn('accent:'+s,`<span style="display:block;border-radius:50%;background:${s};width:26px;height:26px"></span>`,'round','Accent '+s)).join('')}</div>
-  <h3>Finish a habit</h3>${toggle('confetti','Celebration',p.confetti)+toggle('vibrate','Haptics',p.vibrate)}
+  </div></details>
+  <details><summary>Check-in feedback</summary><div class="stack">${toggle('confetti','Celebration',p.confetti)+toggle('vibrate','Haptics',p.vibrate)}
   ${select('sound','Check-in sound',p.sound,{none:'Silent',soft:'Soft',bright:'Bright',custom:'My audio file'})}
   ${btn('sound','Choose audio file')}
-  <h3>Reminders</h3><small>Enter local times like 08:00, 19:30. Leave blank to turn off.</small>
+  </div></details><details><summary>Reminders</summary><div class="stack"><small>Enter local times like 08:00, 19:30. Leave blank to turn off.</small>
   ${['checkins','morning','evening','review'].map((k,i)=>field(k,['Daily check-ins','Plan today','Plan tomorrow','Weekly review on the final day'][i],p[k].join(', '))).join('')}
   ${toggle('weekPin','Pin unfinished weekly plans every day',p.weekPin!==false)}
   ${toggle('timed','Remind me about timed tasks',p.timed)}
   ${field('lead','Minutes before task',p.lead,'number')}
-  ${btn('prefs',t('save')+' settings','hot')}
-  <h3>Device</h3>${bridge?`<small>${esc(bridge.status())}</small>`:''}<small>Save your preferences before opening device settings. Battery restrictions may delay alerts.</small>
-  ${btn('permissions','Allow reminders')+btn('notify','Notification channels & sounds')+btn('exact','Alarm timing permissions')+btn('widgets','Home screen widgets')}
+  </div></details>
+  <details><summary>Device and permissions</summary><div class="stack">${bridge?`<small>${esc(bridge.status())}</small>`:''}<small>Save your preferences before opening device settings. Battery restrictions may delay alerts.</small>
+  ${btn('permissions','Allow reminders')+btn('notify','Notification channels & sounds')+btn('exact','Alarm timing permissions')}
   <small>On HyperOS, enable Background autostart and choose No restrictions in app battery settings. Allow alarm sounds and check the alarm volume.</small>
   ${btn('battery','Battery settings')+btn('appInfo','App info')+btn('historyAlerts','Reminder history')}
-  <h3>Privacy and data</h3>
-  ${btn('ics','Import Calendar or Tasks (.ics, .json)')+toggle('snapshots','Keep a daily local backup for 7 days',p.snapshots)+btn('snapList','View local backups')}
+  </div></details><details><summary>Privacy and data</summary><div class="stack">
+  ${toggle('snapshots','Keep a daily local backup for 7 days',p.snapshots)+btn('snapList','View local backups')}
   <small>Local copies are created on save and removed on uninstall. Export a file before upgrading.</small>
   ${btn('lock',locked?'Disable device lock':'Require device unlock')}
   <small>Uses the phone’s PIN, password or biometrics. While locked, widgets and reminders hide activity details.</small>
-  ${btn('manage','Manage and reorder habits')}
+
   ${btn('archiveList','Archived items · '+db.items.filter(x=>x.archived).length)}
   ${btn('export','Export backup (.json)')+btn('restore','Restore backup')+btn('csv','Export activity (.csv)')}
   <small>Exports are unencrypted. Keep them private. Uninstalling clears local data. Custom audio and lock settings stay on this phone.</small>
-  <h3>About Dawnstitch</h3><small>Android preview 0.6.0 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
-  ${btn('intro','Quick tour')+btn('repo','Source, releases & feedback')}`);
+  </div></details><details><summary>About Dawnstitch</summary><div class="stack"><small>Android preview 0.7.0 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
+  ${btn('intro','Quick tour')+btn('repo','Source, releases & feedback')}</div></details>${btn('prefs',t('save')+' settings','hot saveSettings')}`);
   installWheel('accent');
 }
 function intro(){
@@ -527,8 +592,10 @@ function act(a,b,k,j,e){
     case 'day':day=b;closeSheet();break;
     case 'mode':mode=b;break;
     case 'tasks':taskMode=b;break;
-    case 'group':{const g=unique(categoryItems().map(y=>y.group))[+b];group=group===g?'':g;break}
-    case 'view':closeSheet();tab='tasks';taskView=b;group='';search='';searchOpen=false;break;
+    case 'planMenu':return modal('Plan options',btn('share',svg('plan')+'Share day','left')+btn('ics',svg('backup')+'Import calendar or tasks','left'));
+    case 'clearGroup':group='';closeSheet();break;
+    case 'group':{if(sheet.open)closeSheet();const g=unique(categoryItems().map(y=>y.group))[+b];group=tab!=='tasks'&&group===g?'':g;break}
+    case 'view':closeSheet();window.scrollTo(0,0);tab='tasks';taskView=b;group='';search='';searchOpen=false;break;
     case 'find':searchOpen=!searchOpen;search='';render();$('#search')?.focus();return;
     case 'expand':expanded.has(b)?expanded.delete(b):expanded.add(b);break;
     case 'dated':return editor(newItem('task',b));
@@ -588,7 +655,7 @@ function act(a,b,k,j,e){
       break;
     }
     case 'copy':return copyDay();
-    case 'share':return bridge?.share('Dawnstitch · '+fmt(day)+'\n'+active().filter(x=>due(x,day)).sort((a,b)=>a.time.localeCompare(b.time)).map(x=>(x.time||'Any time')+'  '+x.name).join('\n'));
+    case 'share':closeSheet();return bridge?.share('Dawnstitch · '+fmt(day)+'\n'+active().filter(x=>due(x,day)).sort((a,b)=>a.time.localeCompare(b.time)).map(x=>(x.time||'Any time')+'  '+x.name).join('\n'));
     case 'export':case 'csv':return exportData(a==='csv');
     case 'restore':case 'ics':return openFile(a);
     case 'permissions':case 'battery':case 'appInfo':case 'sound':case 'exact':case 'notify':case 'repo':case 'lock':return bridge?.device(a);
@@ -632,5 +699,5 @@ function resume(){
   render();
 }
 render();if(!p.seen&&!db.items.length)intro();
-setInterval(()=>{if(lastDay!==today())resume();else if(tab==='plan'&&!sheet.open)render()},30000);
+setInterval(()=>{if(lastDay!==today())resume();else if(tab==='plan'&&!sheet.open&&!document.hidden)render()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});

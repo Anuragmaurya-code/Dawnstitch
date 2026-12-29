@@ -33,28 +33,67 @@ function planner(pending=false){
     const keys=x.undated?[x.start]:all?taskDates(x):due(x,day)?[day]:[];
     for(const k of keys)put(refused(x,k)?'Won’t do':done(x,k)?'Completed':!x.undated&&k<today()?'Overdue':'Open',x,k);
   }
+  function taskLine(x,k){
+    const manual=order==='Manual'&&!pending;
+    const subtitle=[periodText(x,k),(pending||!planList)&&x.group!==x.name?x.group:''].filter(Boolean).join(' · ');
+    const copy=`<strong class="${done(x,k)?'strike':''}">${esc(x.name)}</strong>
+      ${x.details?'<small class="excerpt">'+esc(excerpt(x))+'</small>':''}
+      <small class="stamp">${svg(x.scope?'tasks':x.undated?'inbox':x.time?'clock':'plan')}${esc(subtitle)}${x.repeat!=='once'?svg('repeat'):''}</small>`;
+    return `<div class="row taskline" style="--c:${x.color}">${tick(x,k,'circle')}
+      ${btn('openTask:'+x.id+':'+k,copy,'bare grow left taskcopy')}
+      ${manual?btn('shift:'+x.id+':up',svg('up'),'bare tool','Move up')+btn('shift:'+x.id+':down',svg('down'),'bare tool','Move down'):btn('starTask:'+x.id,svg('star'),'bare fav '+(x.star?'on':''),x.star?'Unstar '+x.name:'Star '+x.name)}</div>`;
+  }
   function section(label){
     const rows=buckets.get(label);if(!rows)return '';
-    if(order!=='Manual')rows.sort(([x,k],[y,l])=>order==='Name'?x.name.localeCompare(y.name):order==='Starred'&&!!x.star!==!!y.star?Number(!!y.star)-Number(!!x.star):(k+x.time).localeCompare(l+y.time));
+    if(order!=='Manual'||pending)rows.sort(([x,k],[y,l])=>!pending&&order==='Name'?x.name.localeCompare(y.name):!pending&&order==='Starred'&&!!x.star!==!!y.star?Number(!!y.star)-Number(!!x.star):(k+x.time).localeCompare(l+y.time));
     const closed=['Completed','Won’t do'].includes(label);
-    return `<details class="bucket clean ${label==='Overdue'?'late':''}" ${closed?'':'open'}><summary>${label==='Open'?esc(planList|| (all?'All lists':daily?'Day to day':horizon+' plan')):label} (${rows.length})</summary>${rows.map(([x,k])=>`<div class="row taskline" style="--c:var(--accent)">${tick(x,k,'circle')}${btn('openTask:'+x.id+':'+k,`<strong>${esc(x.name)}</strong>${x.details?'<small>'+esc(x.details.slice(0,120))+'</small>':''}<small class="stamp">${esc([periodText(x,k),pending||!planList?x.group:''].filter(Boolean).join(' · '))}</small>`,'bare grow left taskcopy')}${btn('starTask:'+x.id,x.star?'★':'☆','bare fav '+(x.star?'on':''),'Star '+x.name)}${order==='Manual'&&!pending?btn('shift:'+x.id+':up','↑','bare')+btn('shift:'+x.id+':down','↓','bare'):''}</div>`).join('')}</details>`;
+    const name=label==='Open'?(all?'Open tasks':daily?'To do':horizon+' plan'):label;
+    return `<details class="bucket ${label==='Overdue'?'late':''}" ${closed?'':'open'}><summary>${name}<span class="count">${rows.length}</span></summary>${rows.map(([x,k])=>taskLine(x,k)).join('')}</details>`;
   }
   const body=['Overdue','Today','No date','Reference','Open','Upcoming','Completed','Won’t do'].map(section).join('');
-  if(pending)return body||'<p class="muted">No pending tasks found.</p>';
-  return `<div class="scroll liststrip">${btn('listAll','All lists',!planList?'on':'bare')+names.map((n,i)=>btn('chooseList:'+i,esc(n),n===planList?'on':'bare')).join('')+btn('newList','+ New list','bare')}</div>
-  <div class="row periodnav">${btn('periodMenu',horizon+' ▾','bare')}${all?'<span class="grow"></span>':btn('periodBack',svg('left'),'bare','Previous')+btn('today',fmt(a)+(a.slice(0,4)!==b.slice(0,4)?' '+a.slice(0,4):'')+(a===b?'':' – '+fmt(b))+' '+b.slice(0,4),'bare grow')+btn('periodNext',svg('right'),'bare','Next')}${btn('options','⋮','bare','List options')}</div>
-  ${starsOnly?btn('starOnly','★ Starred only ×','chip'):''}${!daily&&!all?'<small>Reference only · Choose Schedule on a task to put it on your calendar.</small>':''}
-  ${body||'<section class="emptyPlan"><h3>No tasks here yet</h3><p>Tap + to add one.</p></section>'}`;
+  if(pending)return body||empty(search?'No matches':'All caught up',search?'find':'quickTask',search?'Clear search':'New task');
+  const ref=!daily&&!all;
+  const label=horizon==='Year'?a.slice(0,4):horizon==='Quarter'?'Q'+(1+Math.floor(date(a).getMonth()/3))+' · '+a.slice(0,4):
+    horizon==='Month'?fmt(a,{month:'long',year:'numeric'}):daily?(a===today()?'Today, ':'')+fmt(a,{month:'short',day:'numeric',year:'numeric'}):fmt(a)+' – '+fmt(b)+' '+b.slice(0,4);
+  const rangeNav=all?'':`<div class="row periodnav">${icon('periodBack','left','Previous '+horizon)+btn('today',label,'bare grow')+icon('periodNext','right','Next '+horizon)}</div>`;
+  const hasOther=!all&&active().some(x=>x.kind==='task'&&(!planList||planList===x.group));
+  const emptyState=search||starsOnly?empty('No matches',search?'find':'starOnly','Clear filter'):
+    empty(ref?'Nothing planned yet':daily?'No tasks for this day':'No tasks yet','quickTask',svg('plus')+(ref?'Add to plan':'Add task'),ref?'Plan here and schedule a day when you’re ready.':'')+
+    (hasOther?btn('span:Lists','See tasks across all dates','bare link'):'');
+  return `<section class="organizer">
+    <div class="row filters">${btn('pickList',svg('inbox')+'<span>'+esc(planList||'All lists')+'</span>'+svg('down'),'bare grow left','Choose list, '+(planList||'All lists'))}
+    ${btn('periodMenu',(all?'All dates':horizon)+svg('down'),'scopeButton')+icon('options','dots','List options')}</div>${rangeNav}</section>
+    ${starsOnly?btn('starOnly',svg('star')+'Starred only'+svg('close'),'soft filter'):''}
+    ${ref&&body?'<small class="guide">Choose Schedule on a task to add it to your calendar.</small>':''}
+    ${body||emptyState}`;
+}
+function chooseList(timeline=false){
+  const names=timeline?unique(categoryItems().map(x=>x.group)):listNames();
+  const current=timeline?group:planList;
+  const option=(action,name)=>btn(action,svg('inbox')+'<span class="grow">'+esc(name||'All lists')+'</span>'+(current===name?svg('check'):''),'left choice '+(current===name?'active':''));
+  modal('Task lists',(timeline?'':btn('newList',svg('plus')+'New list','soft left'))+option(timeline?'clearGroup':'listAll','')+
+    names.map((name,i)=>option((timeline?'group:':'chooseList:')+i,name)).join(''));
 }
 function quickTask(list){
   const scope=taskView==='Planner'&&!['Day','Lists'].includes(horizon)&&list===undefined?horizon:'';
+  const names=listNames(),selected=list??(taskView==='Planner'?planList:'');
   modal('New task',field('quickName','Title','','text','maxlength="160" placeholder="What needs doing?"')+
-   field('quickList','List',list??(taskView==='Planner'?planList:''))+
-   select('scope','Plan',scope,{ '':'Day to day',Week:'Week plan',Month:'Month plan',Quarter:'Quarter plan',Year:'Year plan'})+
-   field('quickDate','Date or day in period',day,'date')+'<div id="timing" class="row">'+btn('noDate','No date','chip')+field('quickTime','Time · optional','','time')+'</div>'+
-   '<details><summary>Details and priority</summary>'+area('quickDetails','Details','')+toggle('quickStar','Starred',false)+'</details>'+btn('moreTask','More options','bare')+btn('quickSave','Save','hot'));
-  const adjust=()=>{$('#timing').hidden=!!val('scope');if(val('scope')&&!val('quickDate'))$('#quickDate').value=day};
-  $('#scope').onchange=adjust;adjust();$('#quickName').focus();
+   '<div class="grid">'+select('quickList','List',String(names.indexOf(selected)),Object.fromEntries([['-1','No list'],...names.map((n,i)=>[String(i),n]),['new','+ New list']]))+
+   select('scope','Plan',scope,{'':'Day to day',Week:'Week plan',Month:'Month plan',Quarter:'Quarter plan',Year:'Year plan'})+'</div>'+
+   field('newGroup','New list name')+
+   '<div class="grid">'+field('quickDate','Date',day,'date')+field('quickTime','Time · optional','','time')+'</div>'+
+   btn('noDate','No date','bare link')+
+   '<details><summary>Details and priority</summary>'+area('quickDetails','Details','')+toggle('quickStar','Starred',false)+'</details>'+
+   '<div class="row sheetActions">'+btn('moreTask','More options','bare grow')+btn('quickSave','Save','hot grow')+'</div>');
+  const adjust=()=>{
+    const ref=!!val('scope');
+    $('#quickTime').parentElement.hidden=ref;
+    sheet.querySelector('[data-a=noDate]').hidden=ref;
+    $('#quickDate').parentElement.firstChild.textContent=ref?'Date in this '+val('scope').toLowerCase():'Date';
+    if(ref&&!val('quickDate'))$('#quickDate').value=day;
+    $('#newGroup').parentElement.hidden=val('quickList')!=='new';
+  };
+  $('#quickList').onchange=$('#scope').onchange=adjust;adjust();$('#quickName').focus();
 }
 function listConfig(id){
   const names=listNames(),config=JSON.parse(bridge?.dashboard(id)||'{}');
@@ -64,37 +103,41 @@ function listConfig(id){
 function taskInfo(x,k){
   if(!x)return;
   const skip=refused(x,k);
-  modal(x.name,`<small>${periodText(x,k)} ${esc(x.time)} · ${esc(x.group||'Tasks')}</small><div class="notes">${esc(x.details)}</div>`+
+  modal(x.name,`<small>${esc(periodText(x,k))}${x.group&&x.group!==x.name?' · '+esc(x.group):''}</small><div class="notes">${esc(x.details)}</div>`+
    (x.steps||[]).map((s,i)=>btn('step:'+x.id+':'+k+':'+i,((log(x,k).checks||[]).includes(s)?'☑ ':'☐ ')+esc(s),'left')).join('')+
    (x.kind==='note'?'':btn('tick:'+x.id+':'+k,done(x,k)?'Undo completion':'Complete','hot')+btn((skip?'reopen:':'refuse:')+x.id+':'+k,skip?'Reopen':'Won’t do'))+
-   `<div class="wrap">${btn('edit:'+x.id,'✎ Edit')+btn('moveDate:'+x.id+':'+k,x.scope?'Schedule':'Reschedule')+btn('duplicate:'+x.id,'Duplicate')+btn('delete:'+x.id,'Delete','danger')}</div>`+
+   `<div class="wrap">${btn('edit:'+x.id,svg('edit')+'Edit')+btn('moveDate:'+x.id+':'+k,x.scope?'Schedule':'Reschedule')+btn('duplicate:'+x.id,'Duplicate')+btn('delete:'+x.id,'Delete','danger')}</div>`+
    (x.repeat!=='once'?'<small>Completion and rescheduling apply to this occurrence. Edit and Delete affect the series.</small>':''));
 }
 function planningAction(a,b,k,x){
   switch(a){
+    case 'pickList':return chooseList();
+    case 'timelineList':return chooseList(true);
     case 'openTask':return taskInfo(x,k);
     case 'periodMenu':return modal('Choose a plan',periods.map(n=>btn('span:'+n,n==='Lists'?'Across all dates':n,n===horizon?'hot':'')).join(''));
-    case 'options':return modal('List options',btn('starOnly','★ Starred only')+btn('sort','Sort · '+order)+btn('ics','Import Calendar or Tasks')+btn('view:All Tasks','Task history'));
+    case 'options':return modal('List options',btn('starOnly',svg('star')+'Starred only')+btn('sort','Sort · '+order)+btn('ics','Import Calendar or Tasks')+btn('view:All Tasks','Task history'));
     case 'starTask':x.star=!x.star;save();break;
     case 'span':closeSheet();horizon=b;break;
     case 'periodBack':day=add(limits(day,horizon)[0],-1);break;
     case 'periodNext':day=add(limits(day,horizon)[1],1);break;
     case 'starOnly':closeSheet();starsOnly=!starsOnly;break;
-    case 'sort':closeSheet();order=['Date','Name','Starred','Manual'][(['Date','Name','Starred','Manual'].indexOf(order)+1)%4];break;
+    case 'sort':return modal('Sort by',['Date','Name','Starred','Manual'].map(key=>btn('order:'+key,key,key===order?'hot':'')).join(''));
+    case 'order':order=b;closeSheet();break;
     case 'shift':{
       const i=db.items.indexOf(x),dir=k==='up'?-1:1;
       let j=i+dir;
       while(db.items[j]&&(habit(db.items[j])||db.items[j].archived||planList&&db.items[j].group!==planList))j+=dir;
       if(db.items[j]){[db.items[i],db.items[j]]=[db.items[j],db.items[i]];save()}break;
     }
-    case 'chooseList': planList=listNames()[+b];break;
-    case 'listAll':planList='';break;
+    case 'chooseList':closeSheet();planList=listNames()[+b];break;
+    case 'listAll':closeSheet();planList='';break;
     case 'newList':return modal('New list',field('listName','Name','')+btn('makeList','Create','hot'));
     case 'makeList':if(!val('listName'))return toast('Enter a name');planList=val('listName');db.lists=unique([...(db.lists||[]),planList]);save();closeSheet();break;
     case 'quickTask':return quickTask();
-    case 'noDate':$('#quickDate').value='';$('#quickTime').value='';return;
+    case 'noDate':$('#quickDate').value='';$('#quickTime').value='';$('#quickTime').parentElement.hidden=true;$('#quickDate').onchange=()=>{$('#quickTime').parentElement.hidden=!!val('scope')||!val('quickDate')};return;
     case 'moreTask':case 'quickSave':{
-      const scope=val('scope'),d=val('quickDate'),q={...newItem('task',d||today()),name:val('quickName'),details:val('quickDetails'),group:val('quickList'),scope,time:scope?'':val('quickTime'),star:$('#quickStar').checked,undated:!!scope||!d};
+      const scope=val('scope'),d=val('quickDate'),q={...newItem('task',d||today()),name:val('quickName'),details:val('quickDetails'),group:val('quickList')==='new'?val('newGroup'):listNames()[+val('quickList')]||'',scope,time:scope?'':val('quickTime'),star:$('#quickStar').checked,undated:!!scope||!d};
+      if(val('quickList')==='new'&&!q.group)return toast('Enter a list name');
       if(scope&&!d)return toast('Choose a day in the period');if(!d&&q.time)return toast('Choose a date for this time');
       if(a==='moreTask')return editor(q);
       if(!q.name)return toast('Enter a title');
