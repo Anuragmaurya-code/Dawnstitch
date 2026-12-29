@@ -146,7 +146,7 @@ function plan(){
 }
 function taskRow(x,k){
   return `<div class="todo" style="--c:var(--accent)"><div class="row">${tick(x,k,'circle')}
-    ${btn((habit(x)?'detail:':'openTask:')+x.id+':'+k,`<span class="grow"><h3 class="${done(x,k)?'strike':''}">${esc(x.name)}</h3><small>${esc([refused(x,k)?'Won’t do':'',x.time,x.group,x.details].filter(Boolean).join(' · '))}</small></span>`,'grow bare left')}
+    ${btn((habit(x)?'detail:':'openTask:')+x.id+':'+k,`<span class="grow"><h3 class="${done(x,k)?'strike':''}">${esc(x.name)}</h3><small>${esc([refused(x,k)?'Won’t do':'',x.time,x.group,x.details.slice(0,120)].filter(Boolean).join(' · '))}</small></span>`,'grow bare left')}
     ${btn('edit:'+x.id,svg('right'),'bare tool','Edit '+x.name)}</div>
     ${x.steps.map((s,i)=>btn('step:'+x.id+':'+k+':'+i,((log(x,k).checks||[]).includes(s)?'☑ ':'☐ ')+esc(s),'bare subtask')).join('')}</div>`;
 }
@@ -156,7 +156,7 @@ function taskDates(x){
   const a=[];let k=x.start;
 
   for(;k<=today()&&(!x.end||k<=x.end);k=add(k,1))if(due(x,k))a.push(k);
-  for(let j=0;j<(x.repeat==='yearly'?2923:370)&&(!x.end||k<=x.end);j++,k=add(k,1))if(due(x,k)){a.push(k);break}
+  for(let j=0;j<(x.repeat==='yearly'?2923:370)&&(!x.end||k<=x.end);j++,k=add(k,1))if(due(x,k)){a.push(k);if(!done(x,k)&&!refused(x,k))break}
   return a;
 }
 let taskView='Timeline',searchOpen=false;
@@ -621,9 +621,9 @@ function widgetOpen(route,date,id){
     if(x&&!x.archived)return habit(x)?detail(x,day):taskInfo(x,x.undated?x.start:day);
   }
   if(route==='lists')return listConfig(+id);
-  if(route==='listAdd'){tab='tasks';taskView='Planner';horizon='Day';planList=JSON.parse(bridge?.dashboard(+id)||'{}').list||'';render();return quickTask(planList)}
+  if(route==='listAdd'){tab='tasks';taskView='Planner';starsOnly=false;horizon='Day';planList=JSON.parse(bridge?.dashboard(+id)||'{}').list||'';render();return quickTask(planList)}
   if(route==='pending'||route==='weekly'){
-    tab='tasks';taskView=route==='weekly'?'Planner':'Pending';horizon='Week';planList='';starsOnly=false;render();
+    tab='tasks';taskView=route==='weekly'?'Planner':'Pending';horizon=route==='weekly'?'Week':'Day';planList='';starsOnly=false;render();
   }
 }
 function resume(){
