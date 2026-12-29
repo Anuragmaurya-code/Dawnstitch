@@ -50,6 +50,18 @@ public final class WidgetChecks extends Instrumentation {
             }catch(Exception ex){throw new RuntimeException(ex);}
         });
     }
+    // ListView children can be RemoteViews namespace roots. Search within each row.
+    private View inside(View view,int id){
+        if(view.getId()==id)return view;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                View child=inside(group.getChildAt(i),id);
+                if(child!=null)return child;
+            }
+        }
+        return null;
+    }
     private void click(View v, int index, LocalDate d,double expected)throws Exception{
         if(v.getVisibility()!=View.VISIBLE||v.getWidth()==0||v.getHeight()==0)throw new AssertionError("Hidden widget action");
         runOnMainSync(()->{if(!v.performClick())throw new AssertionError("No click binding");});
@@ -191,26 +203,26 @@ public final class WidgetChecks extends Instrumentation {
                 .put("items",new JSONArray().put(item("Study 📚","build").put("icon","📚")).put(item("Reading","measure").put("icon","🌿").put("time","14:00")));
             Store.write(c,data.toString());
             inflate(Widgets.Habits.class,340);
-            click(root.findViewById(R.id.action),0,today,1);
-            LinearLayout days=root.findViewById(R.id.days);
+            click(inside(root,R.id.action),0,today,1);
+            LinearLayout days=(LinearLayout)inside(root,R.id.days);
             click(days.getChildAt(5),0,today.minusDays(1),1);
             inflate(Widgets.Habits.class,110);
-            if(!"📚  Study".contentEquals(((TextView)root.findViewById(R.id.label)).getText()))throw new AssertionError("Repeated icon");
+            if(!"📚  Study".contentEquals(((TextView)inside(root,R.id.label)).getText()))throw new AssertionError("Repeated icon");
             inflate(Widgets.Habits.class,320);
-            click(root.findViewById(R.id.action),0,today,0);
+            click(inside(root,R.id.action),0,today,0);
             inflate(Widgets.Progress.class,110);
-            click(root.findViewById(R.id.action),1,today,2);
-            click(root.findViewById(R.id.undo),1,today,0);
+            click(inside(root,R.id.action),1,today,2);
+            click(inside(root,R.id.undo),1,today,0);
             inflate(Widgets.History.class,110);
             inflate(Widgets.History.class,160);
-            if(((ImageView)root.findViewById(R.id.chart)).getDrawable()==null)throw new AssertionError("Missing history");
-            click(root.findViewById(R.id.action),0,today,1);
+            if(((ImageView)inside(root,R.id.chart)).getDrawable()==null)throw new AssertionError("Missing history");
+            click(inside(root,R.id.action),0,today,1);
             JSONObject daily=item("Stretch","build");
             for(int offset:new int[]{12,3,1,0})daily.getJSONObject("logs").put(today.minusDays(offset).toString(),new JSONObject().put("v",1));
             Store.write(c,data.put("items",new JSONArray().put(daily)).toString());
             for(Class<?> type:new Class<?>[]{Widgets.Habits.class,Widgets.History.class}){
                 inflate(type,165);
-                String label=((TextView)root.findViewById(R.id.sub)).getText().toString();
+                String label=((TextView)inside(root,R.id.sub)).getText().toString();
                 if(!"Streak  2 days".equals(label))throw new AssertionError("Wrong backfill streak: "+label);
                 inflate(type,64);
             }

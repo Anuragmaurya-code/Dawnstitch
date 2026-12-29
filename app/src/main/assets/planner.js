@@ -41,8 +41,8 @@ function planner(pending=false){
   }
   const body=['Overdue','Today','No date','Reference','Open','Upcoming','Completed','Won’t do'].map(section).join('');
   if(pending)return body||'<p class="muted">No pending tasks found.</p>';
-  return `<div class="scroll liststrip">${btn('listAll','All lists',!planList?'on':'bare')+names.map((n,i)=>btn('chooseList:'+i,esc(n),n===planList?'on':'bare')).join('')+btn('newList','＋ New list','bare')}</div>
-  <div class="row periodnav">${btn('periodMenu',horizon+' ▾','bare')}${all?'<span class="grow"></span>':btn('periodBack',svg('left'),'bare','Previous')+btn('today',fmt(a)+(a===b?'':' – '+fmt(b))+' · '+b.slice(0,4),'bare grow')+btn('periodNext',svg('right'),'bare','Next')}${btn('options','⋮','bare','List options')}</div>
+  return `<div class="scroll liststrip">${btn('listAll','All lists',!planList?'on':'bare')+names.map((n,i)=>btn('chooseList:'+i,esc(n),n===planList?'on':'bare')).join('')+btn('newList','+ New list','bare')}</div>
+  <div class="row periodnav">${btn('periodMenu',horizon+' ▾','bare')}${all?'<span class="grow"></span>':btn('periodBack',svg('left'),'bare','Previous')+btn('today',fmt(a)+(a.slice(0,4)!==b.slice(0,4)?' '+a.slice(0,4):'')+(a===b?'':' – '+fmt(b))+' '+b.slice(0,4),'bare grow')+btn('periodNext',svg('right'),'bare','Next')}${btn('options','⋮','bare','List options')}</div>
   ${starsOnly?btn('starOnly','★ Starred only ×','chip'):''}${!daily&&!all?'<small>Reference only · Choose Schedule on a task to put it on your calendar.</small>':''}
   ${body||'<section class="emptyPlan"><h3>No tasks here yet</h3><p>Tap + to add one.</p></section>'}`;
 }
