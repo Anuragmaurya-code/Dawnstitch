@@ -94,7 +94,7 @@ tap('analyze:'+ident)
 tap('period:90d')
 assert '90 days' in page.inner_text('main')
 tap('tab:habits')
-tap('tab:tasks');tap('view:Timeline')
+tap('tab:tasks');tap('pickList');tap('view:Timeline')
 tap('dated:'+yesterday)
 fill('name','Pack for trip');page.locator('dialog summary').filter(has_text='Subtasks').click();fill('steps','Bottle\nShoes');fill('time','11:00')
 tap('submit')
@@ -102,7 +102,7 @@ task=page.evaluate('db.items.at(-1).id')
 tap('step:'+task+':'+yesterday+':0')
 tap('step:'+task+':'+yesterday+':1')
 page.reload()
-tap('tab:tasks');tap('view:Timeline')
+tap('tab:tasks');tap('pickList');tap('view:Timeline')
 tap('expand:'+yesterday)
 assert 'Pack for trip' in page.inner_text('main')
 tap('tick:'+task+':'+yesterday)
@@ -171,12 +171,12 @@ page.evaluate("widgetOpen('pending','','')")
 assert page.evaluate("taskView==='Pending' && tab==='tasks'")
 page.set_viewport_size({'width':390,'height':844})
 page.evaluate("p.theme='amoled';day=today();render()")
-tap('tab:tasks');tap('view:Planner')
+tap('tab:tasks');tap('span:Day')
 tap('pickList');tap('newList');fill('listName','Home');tap('makeList');snap('empty')
-tap('add');fill('quickName','Laundry');tap('noDate');page.get_by_text('Details and priority').click();page.check('#quickStar');tap('quickSave')
+tap('add');fill('quickName','Laundry');assert not page.input_value('#quickDate');fill('quickDate',today);tap('noDate');page.get_by_text('Details and priority').click();page.check('#quickStar');tap('quickSave')
 assert page.evaluate("db.items.at(-1).undated && db.items.at(-1).star")
-tap('options');tap('starOnly');assert 'Laundry' in page.inner_text('main')
-tap('starOnly')
+tap('starred');assert 'Laundry' in page.inner_text('main')
+page.locator('.listRail [role=tab]').filter(has_text='Home').click()
 page.locator('main [data-a^="openTask:"]').first.click()
 assert 'Won’t do' in page.inner_text('dialog')
 page.locator('dialog [data-a^="refuse:"]').click()
@@ -184,7 +184,7 @@ assert page.evaluate("refused(db.items.at(-1),db.items.at(-1).start)")
 page.locator('details.bucket summary').last.click()
 page.locator('main [data-a^="reopen:"]').first.click()
 assert not page.evaluate("refused(db.items.at(-1),db.items.at(-1).start)")
-tap('add');fill('quickName','Weekly review');fill('quickTime','18:45');tap('moreTask')
+tap('add');fill('quickName','Weekly review');fill('quickDate',today);fill('quickTime','18:45');tap('moreTask')
 page.select_option('#repeat','weekly')
 page.get_by_text('Reminders and alarms').click()
 page.check('#alarm')
@@ -197,9 +197,9 @@ assert page.input_value('#color')=='#87bfce'
 snap('wheel')
 tap('submit')
 assert page.evaluate("db.items.at(-1).retries===2 && db.items.at(-1).interval===7 && db.items.at(-1).alarm")
-tap('view:Planner')
+tap('span:Day')
 for span in ['Year','Quarter','Month','Week']:
- tap('periodMenu');tap('span:'+span)
+ tap('span:'+span)
  assert 'Weekly review' not in page.inner_text('main')
 tap('add');fill('quickName','Plan groceries');tap('quickSave')
 assert page.evaluate("db.items.at(-1).scope==='Week' && !due(db.items.at(-1),today())")
@@ -211,7 +211,7 @@ assert page.locator('.late').filter(has_text='Return books').is_visible()
 snap('pending')
 page.evaluate("db.items.pop();render()")
 assert 'Plan groceries' in page.inner_text('main')
-tap('view:Planner')
+tap('span:Week')
 
 for width in [320,375,390,600]:
  page.set_viewport_size({'width':width,'height':844})
@@ -239,7 +239,7 @@ tap('submit')
 assert page.evaluate('habits()[0].agendaVisible===false')
 page.set_viewport_size({'width':390,'height':844})
 page.evaluate("""() => {
-  p.theme='midnight';day=today();taskView='Planner';horizon='Day';tab='tasks';
+  p.theme='midnight';day=today();taskView='Planner';horizon='Lists';starsOnly=false;tab='tasks';
   planList='Community outreach';
   db.items=['Prepare portfolio','Send invitations','Review notes'].map((name,i)=>({...newItem('task'),name,group:planList,time:['09:00','','17:15'][i],details:['Refresh the project samples','Review the list before sending invitations.',''][i],star:i===1,color:['#70cfb1','#a3c4ff','#f3be78'][i]}));
   change(db.items[2],day,1);render();
@@ -268,13 +268,13 @@ for width in [320,375,390,600]:
   tap('tab:'+name)
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,name)
   if name=='tasks':
-   assert page.locator('.filters .grow').bounding_box()['height']<65
+   assert page.locator('.listRail [aria-selected=true]').bounding_box()['height']<65
   if width==320:snap('narrow-'+name)
 page.evaluate(r"""taskInfo({...db.items[0],details:'**1\\. Example**\n[Open LinkedIn profile]\n(https://www.linkedin.com/in/example)\nhttps://example.org/a?b=2&c=3.\n<script>bad</script> [bad](javascript:bad)'},today())""")
 assert page.locator('.notes a').count()==2
 assert page.locator('.notes a').first.get_attribute('href')=='https://www.linkedin.com/in/example'
 assert page.locator('.notes script').count()==0
-tap('close');tap('settings');tap('widgets')
+tap('close');tap('options');tap('settings');tap('widgets')
 page.check('#agendaDone')
 assert page.evaluate("JSON.parse(localStorage.getItem('dawn')).settings.showAgendaDone")
 assert not errors,errors

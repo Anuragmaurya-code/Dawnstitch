@@ -203,6 +203,40 @@ public final class Main extends Activity {
         }
         @JavascriptInterface public String history(){return Store.prefs(Main.this).getString("alertsLog","[]");}
         @JavascriptInterface public String dashboard(int id){return Store.prefs(Main.this).getString("dashboard"+id,"{}");}
+        @JavascriptInterface public boolean saveListWidget(int id,String raw){
+            if(id<=0)return false;
+            try{
+                JSONObject config=new JSONObject(raw);
+                String section=config.getString("section");
+                if(!section.matches("Day|Week|Month|Quarter|Year|All|Named|Starred"))return false;
+                if("Named".equals(section)&&config.optString("list").isEmpty())return false;
+                config.put("revision",FeedService.listFilter(Main.this,id).revision+1);
+                if(!Store.prefs(Main.this).edit().putString("dashboard"+id,config.toString()).commit())return false;
+                safely(()->Widgets.update(Main.this,android.appwidget.AppWidgetManager.getInstance(Main.this),Widgets.Lists.class,id));
+                return true;
+            }catch(org.json.JSONException invalid){return false;}
+        }
+        @JavascriptInterface public void renameWidgetList(String from,String to){
+            if(from==null||from.isEmpty()||to==null)return;
+            android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(Main.this);
+            for(int id:manager.getAppWidgetIds(new ComponentName(Main.this,Widgets.Lists.class))){
+                FeedService.ListFilter selected=FeedService.listFilter(Main.this,id);
+                if(!"Named".equals(selected.section)||!from.equals(selected.list))continue;
+                try{
+                    JSONObject config=new JSONObject().put("section",to.isEmpty()?"Missing":"Named")
+                        .put("list",to).put("completed",selected.completed).put("revision",selected.revision+1);
+                    Store.prefs(Main.this).edit().putString("dashboard"+id,config.toString()).apply();
+                }catch(org.json.JSONException ignored){}
+            }
+            if(!to.isEmpty())for(int id:manager.getAppWidgetIds(new ComponentName(Main.this,Widgets.Dashboard.class))){
+                try{
+                    JSONObject config=new JSONObject(dashboard(id));
+                    if(from.equals(config.optString("list")))
+                        Store.prefs(Main.this).edit().putString("dashboard"+id,config.put("list",to).toString()).apply();
+                }catch(org.json.JSONException ignored){}
+            }
+            safely(()->Widgets.refresh(Main.this));
+        }
         @JavascriptInterface public void setDashboard(int id,String config){
             Store.prefs(Main.this).edit().putString("dashboard"+id,config).apply();
             safely(()->Widgets.refresh(Main.this));

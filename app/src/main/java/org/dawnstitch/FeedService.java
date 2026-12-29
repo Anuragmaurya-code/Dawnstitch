@@ -14,7 +14,8 @@ import org.json.JSONObject;
 
 public final class FeedService extends RemoteViewsService {
     static PendingIntent link(Context c,int id,String route){
-        Intent i=new Intent(c,Main.class).setAction("org.dawnstitch."+route).putExtra("route",route).putExtra("item",String.valueOf(id));
+        Intent i=new Intent(c,Main.class).setData(Uri.parse("dawnstitch://widget/"+id+"/"+route))
+            .setAction("org.dawnstitch."+route).putExtra("route",route).putExtra("item",String.valueOf(id));
         return PendingIntent.getActivity(c,id,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
     }
     static RemoteViews panel(Context c,int id,String mode){
@@ -23,10 +24,14 @@ public final class FeedService extends RemoteViewsService {
         boolean lock=Store.locked(c);
         v.setTextViewText(R.id.dateTitle,dash?"Today  ▾":LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d")));
         if(habits)v.setViewVisibility(R.id.feedHeader,8);
-        if(list)v.setTextViewText(R.id.dateTitle,(lock?"Tasks":listName(c,id).isEmpty()?"All lists":listName(c,id))+"  ▾");
+        ListFilter filter=list?listFilter(c,id):null;
+        if(list){
+            v.setTextViewText(R.id.dateTitle,(lock?"Tasks":filter.title())+"  ▾");
+            v.setContentDescription(R.id.dateTitle,lock?"Tasks":"Change widget list, "+filter.title());
+        }
         v.setOnClickPendingIntent(R.id.dateTitle,link(c,id,list?"lists":dash?"dashboard":"plan"));
         v.setOnClickPendingIntent(R.id.quickAdd,link(c,id,list?"listAdd":"add"));
-        v.setTextViewText(R.id.feedEmpty,lock?"Unlock Dawnstitch":habits?"No habits today":list?"All caught up":"Nothing scheduled");
+        v.setTextViewText(R.id.feedEmpty,lock?"Unlock Dawnstitch":habits?"No habits today":list?filter.emptyText():"Nothing scheduled");
         v.setOnClickPendingIntent(R.id.feedEmpty,link(c,id,lock||habits?"plan":list?"lists":"add"));
         if(lock){
             v.setViewVisibility(R.id.feed,8);
@@ -34,7 +39,10 @@ public final class FeedService extends RemoteViewsService {
             return v;
         }
         bind(c,id,v);
-        Intent adapter=new Intent(c,FeedService.class).setData(Uri.parse("dawnstitch://"+mode+"/"+id));
+        // A changed filter must also replace the launcher's cached remote adapter.
+        Uri.Builder source=Uri.parse("dawnstitch://"+mode+"/"+id).buildUpon();
+        if(list)source.appendQueryParameter("rev",String.valueOf(filter.revision));
+        Intent adapter=new Intent(c,FeedService.class).setData(source.build());
         v.setRemoteAdapter(R.id.feed,adapter);
         v.setEmptyView(R.id.feed,R.id.feedEmpty);
         return v;
@@ -46,9 +54,55 @@ public final class FeedService extends RemoteViewsService {
         v.setPendingIntentTemplate(R.id.feed,PendingIntent.getActivity(c,id,click,flags));
 
     }
-    static String listName(Context c,int id){
-        try{return new JSONObject(Store.prefs(c).getString("dashboard"+id,"{}")).optString("list");}
-        catch(org.json.JSONException ex){return "";}
+    // The same selection drives the heading, rows and + action. Legacy widgets
+    // stored only a name. Never broaden an invalid or deleted selection to All.
+    static final class ListFilter {
+        final String section,list;
+        final boolean completed;
+        final long revision;
+        ListFilter(JSONObject config){
+            if(config==null){section="Missing";list="";completed=false;revision=0;return;}
+            list=config.optString("list");
+            section=config.optString("section",list.isEmpty()?"All":"Named");
+            completed=config.optBoolean("completed");
+            revision=config.optLong("revision");
+        }
+        String title(){
+            switch(section){
+                case "All":return "All lists";
+                case "Starred":return "Starred";
+                case "Named":return list.isEmpty()?"Choose list":list;
+                case "Day":return "Today";
+                case "Week":case "Month":case "Quarter":case "Year":return section+" plan";
+                default:return "Choose list";
+            }
+        }
+        String emptyText(){
+            return "Missing".equals(section)?"Choose a new list":"Nothing here yet";
+        }
+        boolean accepts(JSONObject x,LocalDate today,int first){
+            switch(section){
+                case "All":return true;
+                case "Named":return !list.isEmpty()&&list.equals(x.optString("group"));
+                case "Starred":return x.optBoolean("star");
+                case "Day":return x.optString("scope").isEmpty()&&
+                    (x.optBoolean("undated")?x.optString("group").isEmpty():Store.due(x,today));
+            }
+            if(!section.equals(x.optString("scope")))return false;
+            LocalDate date=LocalDate.parse(x.optString("start"));
+            if("Week".equals(section)){
+                LocalDate start=today.minusDays((today.getDayOfWeek().getValue()-first+7)%7);
+                return !date.isBefore(start)&&date.isBefore(start.plusDays(7));
+            }
+            if(date.getYear()!=today.getYear())return false;
+            if("Year".equals(section))return true;
+            if("Quarter".equals(section))return (date.getMonthValue()-1)/3==(today.getMonthValue()-1)/3;
+            return "Month".equals(section)&&date.getMonth()==today.getMonth();
+        }
+    }
+    static ListFilter listFilter(Context c,int id){
+        try{return new ListFilter(new JSONObject(Store.prefs(c).getString("dashboard"+id,"{}")));}
+        catch(org.json.JSONException ex){return new ListFilter(null);}
     }
     @Override public RemoteViewsFactory onGetViewFactory(Intent intent){
         Rows rows=new Rows(getApplicationContext());
@@ -61,27 +115,37 @@ public final class FeedService extends RemoteViewsService {
         return rows;
     }
     static List<Entry> tasks(List<JSONObject> items,LocalDate today,String list,boolean overdueOnly){
+        return tasks(items,today,list,overdueOnly,null,1);
+    }
+    static List<Entry> tasks(List<JSONObject> items,LocalDate today,String list,boolean overdueOnly,ListFilter filter,int firstDay){
         List<Entry> out=new ArrayList<>();
+        boolean daily=filter!=null&&"Day".equals(filter.section);
         for(JSONObject x:items){
             if(!"task".equals(x.optString("kind"))||!list.isEmpty()&&!list.equals(x.optString("group")))continue;
+            if(filter!=null&&!filter.accepts(x,today,firstDay))continue;
             boolean floating=x.optBoolean("undated"),once="once".equals(x.optString("repeat"));
             if(overdueOnly&&floating)continue;
             LocalDate first=LocalDate.parse(x.optString("start"));
             LocalDate end=once||floating?first:(first.isAfter(today)?first:today).plusYears("yearly".equals(x.optString("repeat"))?8:1);
+            if(daily&&!floating){first=today;end=today;}
             if(!x.optString("end").isEmpty()&&end.isAfter(LocalDate.parse(x.optString("end"))))end=LocalDate.parse(x.optString("end"));
             for(LocalDate d=first;!d.isAfter(end);d=d.plusDays(1)){
                 if(overdueOnly&&!d.isBefore(today))break;
-                if(!floating&&!Store.due(x,d)||Store.done(x,d)||Store.log(x,d).optBoolean("skip"))continue;
+                if(!floating&&!Store.due(x,d)||Store.log(x,d).optBoolean("skip"))continue;
+                boolean finished=Store.done(x,d);
+                if(finished&&(filter==null||!filter.completed))continue;
                 Entry e=new Entry(d,x,Widgets.displayName(x),"item");
-                e.late=!floating&&d.isBefore(today);
+                e.late=!finished&&!floating&&d.isBefore(today);
                 String date=d.equals(today)?"Today":d.equals(today.plusDays(1))?"Tomorrow":d.format(DateTimeFormatter.ofPattern(d.getYear()==today.getYear()?"EEE, d MMM":"d MMM yyyy"));
                 String scope=x.optString("scope");
                 e.subtitle=floating?(scope.isEmpty()?"No date":scope+" plan · "+date):(e.late?"Overdue · ":"")+date;
                 out.add(e);
-                if(d.isAfter(today))break;
+                if(d.isAfter(today)&&!finished)break;
             }
         }
-        out.sort(Comparator.comparing((Entry e)->e.day).thenComparing(e->e.item.optString("time")));
+        Comparator<Entry> byDate=Comparator.comparing((Entry e)->e.day).thenComparing(e->e.item.optString("time"));
+        if(filter!=null&&filter.completed)byDate=Comparator.comparing((Entry e)->Store.done(e.item,e.day)).thenComparing(byDate);
+        out.sort(byDate);
         return out;
     }
 
@@ -151,7 +215,7 @@ public final class FeedService extends RemoteViewsService {
             List<JSONObject> items=Store.items(db);
             if(dashboardId>=0)entries=Dashboard.rows(c,dashboardId,today);
             else if("Agenda".equals(mode))entries=build(items,today,prefs!=null&&prefs.optBoolean("showAgendaDone"));
-            else if("Lists".equals(mode))entries=tasks(items,today,listName(c,widgetId),false);
+            else if("Lists".equals(mode))entries=tasks(items,today,"",false,listFilter(c,widgetId),first);
             else{
                 List<Entry> rows=new ArrayList<>();
                 for(JSONObject x:items)if(Store.habit(x)&&Store.due(x,today)&&(!"Progress".equals(mode)||"measure".equals(x.optString("kind"))))

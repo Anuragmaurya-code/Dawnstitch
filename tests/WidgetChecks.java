@@ -143,6 +143,62 @@ public final class WidgetChecks extends Instrumentation {
             }catch(Exception ex){throw new RuntimeException(ex);}
         });
     }
+    private void checkPeriods() throws Exception {
+        LocalDate anchor=LocalDate.of(2026,12,29);
+        JSONArray items=new JSONArray();
+        for(String[] entry:new String[][]{
+            {"Week","2027-01-03"},{"Week","2026-12-27"},{"Month","2026-12-01"},{"Month","2027-01-01"},
+            {"Quarter","2026-10-01"},{"Quarter","2026-09-30"},{"Year","2026-01-01"},{"Year","2027-01-01"}})
+            items.put(item(entry[0]+entry[1],"task").put("scope",entry[0]).put("undated",true)
+                .put("start",entry[1]).put("repeat","once"));
+        items.put(item("Only in custom list","task").put("group","Week").put("undated",true).put("star",true));
+        items.put(item("Today only","task").put("start",anchor.toString()).put("repeat","once"));
+        items.put(item("Already done","task").put("group","Week").put("undated",true).put("start",anchor.toString())
+            .put("logs",new JSONObject().put(anchor.toString(),new JSONObject().put("v",1))));
+        items.put(item("Skipped","task").put("group","Week").put("undated",true).put("start",anchor.toString())
+            .put("logs",new JSONObject().put(anchor.toString(),new JSONObject().put("skip",true))));
+        java.util.List<JSONObject> tasks=Store.items(new JSONObject().put("items",items));
+        for(String[] entry:new String[][]{
+            {"Week","Week2027-01-03"},{"Month","Month2026-12-01"},{"Quarter","Quarter2026-10-01"},
+            {"Year","Year2026-01-01"},{"Day","Today only"},{"Named","Only in custom list"},{"Starred","Only in custom list"}}){
+            FeedService.ListFilter filter=new FeedService.ListFilter(new JSONObject().put("section",entry[0]).put("list","Week"));
+            java.util.List<FeedService.Entry> rows=FeedService.tasks(tasks,anchor,"",false,filter,1);
+            if(rows.size()!=1||!rows.get(0).item.optString("id").equals(entry[1]))throw new AssertionError("Mixed section "+entry[0]);
+            if(entry[0].equals("Week")){
+                rows=FeedService.tasks(tasks,anchor,"",false,filter,0);
+                if(rows.size()!=1||!rows.get(0).item.optString("id").equals("Week2026-12-27"))throw new AssertionError("Sunday start");
+            }
+        }
+        FeedService.ListFilter done=new FeedService.ListFilter(new JSONObject().put("list","Week").put("completed",true));
+        if(FeedService.tasks(tasks,anchor,"",false,done,1).size()!=2)throw new AssertionError("Show completed or skip");
+        if(!FeedService.tasks(tasks,anchor,"",false,new FeedService.ListFilter(null),1).isEmpty())throw new AssertionError("Missing list showed everything");
+    }
+    private String evaluate(android.webkit.WebView web,String script) throws Exception {
+        java.util.concurrent.BlockingQueue<String> results=new java.util.concurrent.LinkedBlockingQueue<>();
+        runOnMainSync(()->web.evaluateJavascript(script,v->results.offer(String.valueOf(v))));
+        return results.poll(6,java.util.concurrent.TimeUnit.SECONDS);
+    }
+    private void checkWidgetPicker(android.webkit.WebView web) throws Exception {
+        try{
+            for(String pair:new String[]{"733:Week","734:Month","733:Quarter"}){
+                String[] parts=pair.split(":");
+                String id=parts[0],target=parts[1];
+                String js="(()=>{widgetOpen('lists','','"+id+"');"+
+                    "document.querySelector('#filterList [value="+target+"]').click();"+
+                    "document.querySelector('[data-a=saveWidgetList]').click();return !sheet.open;})()";
+                if(!"true".equals(evaluate(web,js)))throw new AssertionError("Picker did not save "+pair);
+                FeedService.ListFilter selected=FeedService.listFilter(c,Integer.parseInt(id));
+                if(!selected.section.equals(target)||!selected.title().equals(target+" plan"))throw new AssertionError("Wrong heading "+pair);
+                String verify="(()=>{widgetOpen('lists','','"+id+"');let chosen=document.querySelector('#filterList :checked').value;"+
+                    "widgetOpen('listAdd','','"+id+"');return chosen==='"+target+"' && val('scope')===chosen;})()";
+                if(!"true".equals(evaluate(web,verify)))throw new AssertionError("Picker or + lost selection "+pair);
+            }
+            if(FeedService.listFilter(c,733).revision!=2||!FeedService.listFilter(c,734).section.equals("Month"))
+                throw new AssertionError("List widget settings leaked between copies");
+        }finally{
+            Store.prefs(c).edit().remove("dashboard733").remove("dashboard734").commit();
+        }
+    }
     private void checkLists() throws Exception {
         JSONObject data=new JSONObject().put("settings",new JSONObject());
         JSONArray tasks=new JSONArray();
@@ -275,6 +331,7 @@ public final class WidgetChecks extends Instrumentation {
             Intent opened=routes.poll(5,java.util.concurrent.TimeUnit.SECONDS);
             if(opened==null||!"com.linkedin.android".equals(opened.getPackage())||!url.equals(opened.getDataString()))
                 throw new AssertionError("Profile tap routed to "+opened);
+            checkWidgetPicker(web);
         }finally{
             removeMonitor(monitor);
             runOnMainSync(main::finish);
@@ -321,6 +378,7 @@ public final class WidgetChecks extends Instrumentation {
             ref.getJSONObject("logs").put(today.toString(),new JSONObject().put("skip",true));
             if(!Clock.weekly(data,today).isEmpty()||!FeedService.tasks(Store.items(data),today,"Home",false).isEmpty())throw new AssertionError("Skipped task still pending");
             checkFeed();
+            checkPeriods();
             checkLists();
             dashboardAndAlarms();
             checkProfileLink();

@@ -3,6 +3,11 @@ const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const bridge=window.Dawn, sheet=$('#sheet');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
+  folder:'M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7ZM3 10h18',
+  shelves:'M4 5h16M4 12h12M4 19h8',
+  sort:'M7 3v18m-4-4 4 4 4-4M17 21V3m-4 4 4-4 4 4',
+  more:'M12 5v.1M12 12v.1M12 19v.1',
+  trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
   inbox:'M3 6q0-2 2-2h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2zM3 13h5l2 3h4l2-3h5',
   star:'M12 2.5l3 6.2 6.8 1-4.9 4.8 1.1 6.8-6-3.2-6 3.2 1.1-6.8-4.9-4.8 6.8-1Z',
   down:'M6 9l6 6 6-6',up:'M6 15l6-6 6 6',circle:'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0',
@@ -23,7 +28,7 @@ const paths={
   sun:'M3 14a9 9 0 0 1 18 0ZM5 18h14M9 22h6M6 12l4-4 3 3 5-5',
   copy:'M9 9h12v12H9ZM5 15H3V3h12v2', edit:'M4 16L17 3l4 4L8 20l-5 1Z',clock:'M12 7v5l4 2M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0'
 };
-const svg=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n==='dots'?3:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`;
+const svg=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${['more','dots'].includes(n)?3:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`;
 const btn=(a,label,cl='',aria='')=>`<button type="button" class="${cl}" data-a="${esc(a)}" ${aria?`aria-label="${esc(aria)}"`:''}>${label}</button>`;
 const icon=(a,n,label)=>btn(a,svg(n),'round',label);
 const uid=()=>Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
@@ -61,6 +66,7 @@ function modal(title,html){
 }
 function save(){
   try{
+    db.lists=listNames();
     validate(db);
     const raw=JSON.stringify(db);
     if(bridge){if(!bridge.save(raw))throw Error('Storage changed. Reopen the item and try again.')}
@@ -208,10 +214,13 @@ function taskDates(x){
 let taskView='Planner',searchOpen=false;
 const expanded=new Set();
 function tasks(){
-  const bar=tabs('view',['Planner','Pending','Timeline'],taskView==='All Tasks'?'Timeline':taskView)+
-    (searchOpen?`<input id="search" type="search" placeholder="Search tasks" aria-label="Search tasks" value="${esc(search)}">`:'');
-  if(taskView==='Pending')return bar+planner(true);
-  if(taskView==='Planner')return bar+planner();
+  const searchBox=searchOpen?`<input id="search" type="search" placeholder="Search tasks" aria-label="Search tasks" value="${esc(search)}">`:'';
+  if(taskView==='Pending'||taskView==='Planner'){
+    if(planList&&!listNames().includes(planList)){horizon='Day';planList=''}
+    const counts=taskCounts();
+    return rail(counts)+searchBox+'<div class="stack taskPane" role="tabpanel" aria-label="'+esc(sectionTitle())+'">'+planner(counts)+'</div>';
+  }
+  const bar=btn('view:Planner',svg('left')+'Back to lists','bare returnLists link')+searchBox;
   const timeline=taskView==='Timeline';
   const list=categoryItems().filter(x=>(!timeline||!x.scope)&&(!group||x.group===group)&&[x.name,x.details,x.group,...x.steps].join(' ').toLowerCase().includes(search.toLowerCase()));
   const dates=new Map();
@@ -267,8 +276,11 @@ function render(){
   const dateText=(day===today()?t('today'):dow(day))+', '+fmt(day);
   const heading=tab==='habits'?'Dawnstitch':tab==='plan'?'Day plan':t(tab);
   const title=`<span class="pageTitle">${tab==='habits'?svg('sun'):''}${esc(heading)}</span>`;
-  const tools=(tab==='tasks'?icon('find','search',searchOpen?'Close search':'Search tasks'):'')+icon('backup','backup','Local backup')+icon('settings','settings',t('settings'));
-  $('#app').innerHTML=`<header class="between head">${tab==='insights'?title:btn('today',title+'<small>'+esc(dateText)+svg('down')+'</small>','bare dateTitle grow')}${tools}</header><div class="stack page">${({habits:home,plan,tasks,insights})[tab]()}</div>`;
+  const tools=icon('backup','backup','Local backup')+icon('settings','settings',t('settings'));
+  const taskHeader=`<header class="between head taskHeader">${btn('pickList',svg('shelves'),'tool','Choose list')}${title}${btn('find',svg(searchOpen?'close':'search'),'tool',searchOpen?'Close search':'Search tasks')}</header>`;
+  const standardHeader=`<header class="between head">${tab==='insights'?title:btn('today',title+'<small>'+esc(dateText)+svg('down')+'</small>','bare dateTitle grow')}${tools}</header>`;
+  $('#app').innerHTML=(tab==='tasks'?taskHeader:standardHeader)+`<div class="stack page">${({habits:home,plan,tasks,insights})[tab]()}</div>`;
+  if(tab==='tasks')revealTab();
   $('nav').innerHTML=['habits','plan','add','tasks','insights'].map(n=>n==='add'?btn('add',svg('plus'),'add hot',t('add')):btn('tab:'+n,svg(n)+'<span>'+t(n)+'</span>',n===tab?'current':'',t(n))).join('');
   $('nav .current')?.setAttribute('aria-current','page');
 }
@@ -425,10 +437,13 @@ function editor(x,copy=false){
       }
       if(exists)db.items[db.items.findIndex(row=>row.id===x.id)]=y;else db.items.push(y);
       if(save()){
-        closeSheet();group='';search='';taskMode=y.kind==='note'?'All':'Open';if(!exists&&taskView!=='Planner')taskView='Timeline';else if(taskView==='Planner'&&!habit(y)){planList=y.group;starsOnly=false}
+        closeSheet();group='';search='';taskMode=y.kind==='note'?'All':'Open';if(y.kind==='note')taskView='Timeline';
         if(!exists){day=y.start;if(tab!=='plan'||y.undated)tab=habit(y)?'habits':'tasks';mode=y.kind==='measure'?'Measure':y.kind==='week'?'Weekly':'Tick'}
-        render();toast(exists?'Changes saved':y.undated?'Added without date':'Added to '+fmt(y.start));
-        if(task&&y.scope){tab='tasks';taskView='Planner';day=y.start;horizon=y.scope;planList=y.group;starsOnly=false;render()}else if(task&&taskView==='Planner') {horizon='Day';day=y.start;render()}
+        if(task&&(y.scope||taskView==='Planner'||(!exists&&taskView==='Pending'))){
+          if(y.scope)tab='tasks';
+          selectSavedTask(y);
+        }
+        render();toast(exists?'Changes saved':y.scope?'Added to '+y.scope.toLowerCase()+' plan':y.undated?'Added without date':'Added to '+fmt(y.start));
         if(y.scope==='Week'||y.alarm||y.alarms.length||y.loud.length||task&&y.time&&p.timed)bridge?.notifications();
       }
     }catch(e){toast(e.message)}
@@ -578,7 +593,7 @@ function received(type,raw){
     if(!restore&&!data.length)return modal('Import report',esc(importReport)+btn('close','Close'));
     modal(restore?'Replace local data?':'Import preview',`<p>${restore?'This replaces your current data with '+data.items.length+' items. Export a backup first if needed.':esc(importReport)+'</p>'+data.slice(0,8).map(x=>'<div class="card">'+esc(x.name)+'<br><small>'+esc(x.group+' · '+(x.undated?'No date':x.start)+' '+x.time)+'</small></div>').join('')+'<p>Existing items are kept.'}</p>${btn('accept',restore?'Replace data':'Import','hot')+btn('close','Cancel')}`);
     $('[data-a=accept]').onclick=()=>{
-      if(restore){db=data;p=db.settings;tab=p.home;planList='';starsOnly=false;group='';search=''}else db.items=db.items.concat(data);
+      if(restore){db=data;p=db.settings;tab=p.home;taskView='Planner';horizon='Day';planList='';starsOnly=false;group='';search=''}else db.items=db.items.concat(data);
       if(save()){closeSheet();render();toast('Import complete');bridge?.notifications()}
     };
   }catch(e){toast('Could not read this file. Nothing changed.')}
@@ -609,7 +624,10 @@ function act(a,b,k,j,e){
     case 'planMenu':return modal('Plan options',btn('share',svg('plan')+'Share day','left')+btn('ics',svg('backup')+'Import calendar or tasks','left'));
     case 'clearGroup':group='';closeSheet();break;
     case 'group':{if(sheet.open)closeSheet();const g=unique(categoryItems().map(y=>y.group))[+b];group=tab!=='tasks'&&group===g?'':g;break}
-    case 'view':closeSheet();window.scrollTo(0,0);tab='tasks';taskView=b;group='';search='';searchOpen=false;break;
+    case 'view':
+      closeSheet();window.scrollTo(0,0);tab='tasks';taskView=b;group='';search='';searchOpen=false;
+      if(b==='Pending'){starsOnly=false;planList='';horizon='Day'}
+      break;
     case 'find':searchOpen=!searchOpen;search='';render();$('#search')?.focus();return;
     case 'expand':expanded.has(b)?expanded.delete(b):expanded.add(b);break;
     case 'dated':return editor(newItem('task',b));
@@ -692,11 +710,11 @@ document.addEventListener('input',e=>{
   if(e.target.id==='search'){search=e.target.value;const pos=e.target.selectionStart;render();$('#search').focus();$('#search').setSelectionRange(pos,pos)}
 });
 sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet()});
-function back(){if(sheet.open)closeSheet();else if(tab!==p.home){tab=p.home;group='';render()}else bridge?.leave()}
+function back(){if(sheet.open)closeSheet();else if(tab==='tasks'&&searchOpen)act('find');else if(tab==='tasks'&&taskView!=='Planner')act('view','Planner');else if(tab!==p.home){tab=p.home;group='';render()}else bridge?.leave()}
 function widgetOpen(route,date,id){
   if(sheet.open)closeSheet();
   day=validDate(date)?date:today();
-  tab='plan';group='';search='';render();window.scrollTo(0,0);
+  tab='plan';group='';search='';searchOpen=false;render();window.scrollTo(0,0);
   if(route==='dashboard')return dashboardConfig(+id);
   if(route==='add')return editor(newItem('task',day));
   if(route==='item'){
@@ -704,7 +722,7 @@ function widgetOpen(route,date,id){
     if(x&&!x.archived)return habit(x)?detail(x,day):taskInfo(x,x.undated?x.start:day);
   }
   if(route==='lists')return listConfig(+id);
-  if(route==='listAdd'){tab='tasks';taskView='Planner';starsOnly=false;horizon='Day';planList=JSON.parse(bridge?.dashboard(+id)||'{}').list||'';render();return quickTask(planList)}
+  if(route==='listAdd')return widgetTask(+id);
   if(route==='pending'||route==='weekly'){
     tab='tasks';taskView=route==='weekly'?'Planner':'Pending';horizon=route==='weekly'?'Week':'Day';planList='';starsOnly=false;render();
   }
