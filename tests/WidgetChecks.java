@@ -195,6 +195,14 @@ public final class WidgetChecks extends Instrumentation {
             }
             if(FeedService.listFilter(c,733).revision!=2||!FeedService.listFilter(c,734).section.equals("Month"))
                 throw new AssertionError("List widget settings leaked between copies");
+            String named="(()=>{db.lists=['Week'];widgetOpen('lists','','734');"+
+                "document.querySelector('#filterList [data-list=Week]').click();"+
+                "document.querySelector('#includeDone').click();document.querySelector('[data-a=saveWidgetList]').click();"+
+                "widgetOpen('listAdd','','734');return planList==='Week' && val('quickList')==='0' && !val('scope');})()";
+            if(!"true".equals(evaluate(web,named)))throw new AssertionError("Custom list shares a name with a period");
+            FeedService.ListFilter selected=FeedService.listFilter(c,734);
+            if(!selected.completed||!selected.title().equals("Week")||!"Named".equals(selected.section)
+                ||FeedService.listFilter(c,733).completed)throw new AssertionError("Custom list or completion preferences leaked");
         }finally{
             Store.prefs(c).edit().remove("dashboard733").remove("dashboard734").commit();
         }

@@ -14,7 +14,11 @@ function pendingRows(){
   return active().filter(x=>x.kind==='task').flatMap(x=>(x.undated?[x.start]:taskDates(x)).filter(k=>!done(x,k)&&!refused(x,k)).map(k=>[x,k]));
 }
 function periodText(x,k){
-  return x.scope?x.scope+' of '+fmt(limits(k,x.scope)[0],{month:'short',day:'numeric',year:'numeric'}):x.undated?'No date':(k===today()?'Today':fmt(k,{month:'short',day:'numeric',year:'numeric'}))+(x.time?' · '+x.time:'');
+  if(x.scope==='Week')return 'Week of '+fmt(limits(k,'Week')[0],{month:'short',day:'numeric',year:'numeric'});
+  if(x.scope==='Month')return fmt(k,{month:'long',year:'numeric'});
+  if(x.scope==='Quarter')return 'Q'+(1+Math.floor(date(k).getMonth()/3))+' · '+k.slice(0,4);
+  if(x.scope==='Year')return k.slice(0,4)+' plan';
+  return x.undated?'No date':(k===today()?'Today':fmt(k,{month:'short',day:'numeric',year:'numeric'}))+(x.time?' · '+x.time:'');
 }
 // One horizontal rail for saved lists and calendar-relative plans. Names stay
 // separate from periods, so a folder named "Week" can never select the Week plan.
@@ -48,7 +52,13 @@ function taskCounts(){
     if(x.group)inc('chooseList:'+names.indexOf(x.group));
     if(k<anchor&&!x.undated)inc('late');
     const span=x.scope||'Day';
-    if(inPlan(x,k,span,day))inc('span:'+span);
+    if(span!=='Day'&&inPlan(x,k,span,day))inc('span:'+span);
+  }
+  // A future day can contain a repeat beyond the next open occurrence.
+  for(const x of active()){
+    if(x.kind!=='task'||x.scope||(!x.undated&&!due(x,day)))continue;
+    const k=x.undated?x.start:day;
+    if(inPlan(x,k,'Day',day)&&!done(x,k)&&!refused(x,k))inc('span:Day');
   }
   return counts;
 }
@@ -88,13 +98,27 @@ document.addEventListener('keydown',e=>{
 // changes lists. Vertical scrolling, text fields and open sheets keep native touch.
 let swipe;
 document.addEventListener('pointerdown',e=>{
-  swipe=null;
+  if(swipe)settleSwipe();
   if(sheet.open||!e.isPrimary||e.button!==0||!e.target.closest('.taskPane')||e.target.closest('input,textarea,select'))return;
-  swipe={id:e.pointerId,x:e.clientX,y:e.clientY};
+  swipe={id:e.pointerId,x:e.clientX,y:e.clientY,pane:e.target.closest('.taskPane'),
+    motion:!matchMedia('(prefers-reduced-motion: reduce)').matches};
 });
-document.addEventListener('pointercancel',()=>swipe=null);
-document.addEventListener('pointerup',e=>{
+document.addEventListener('pointermove',e=>{
+  if(!swipe||swipe.id!==e.pointerId||!swipe.motion)return;
+  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+  if(Math.abs(dx)<10||Math.abs(dx)<1.6*Math.abs(dy))return;
+  swipe.pane.style.transform='translateX('+Math.tanh(dx/180)*38+'px)';
+});
+function settleSwipe(){
   const s=swipe;swipe=null;
+  if(!s?.pane.style.transform)return;
+  const transform=s.pane.style.transform;
+  s.pane.style.transform='';
+  if(s.motion)s.pane.animate([{transform},{transform:'translateX(0)'}],{duration:140,easing:'ease-out'});
+}
+document.addEventListener('pointercancel',settleSwipe);
+document.addEventListener('pointerup',e=>{
+  const s=swipe;settleSwipe();
   if(!s||s.id!==e.pointerId||sheet.open||tab!=='tasks')return;
   const dx=e.clientX-s.x,dy=e.clientY-s.y;
   if(Math.abs(dx)<Math.max(45,Math.min(innerWidth*.16,88))||Math.abs(dx)<1.6*Math.abs(dy))return;
@@ -117,7 +141,7 @@ function periodNav(){
   if(taskView!=='Planner'||horizon==='Lists')return '';
   const [a,b]=limits(day,horizon);
   const label=horizon==='Year'?a.slice(0,4):horizon==='Quarter'?'Q'+(1+Math.floor(date(a).getMonth()/3))+' · '+a.slice(0,4):
-    horizon==='Month'?fmt(a,{month:'long',year:'numeric'}):horizon==='Day'?fmt(a,{weekday:'short',month:'short',day:'numeric',year:'numeric'}):fmt(a)+' – '+fmt(b)+' '+b.slice(0,4);
+    horizon==='Month'?fmt(a,{month:'long',year:'numeric'}):horizon==='Day'?fmt(a,{weekday:'short',month:'short',day:'numeric',year:'numeric'}):(a.slice(0,4)===b.slice(0,4)?fmt(a):fmt(a,{month:'short',day:'numeric',year:'numeric'}))+' – '+fmt(b,{month:'short',day:'numeric',year:'numeric'});
   return '<div class="row periodnav">'+btn('periodBack',svg('left'),'bare','Previous '+horizon)+btn('today',label,'bare')+btn('periodNext',svg('right'),'bare','Next '+horizon)+'</div>';
 }
 function boardIllustration(finished){
@@ -241,7 +265,9 @@ function quickTask(){
   $('#quickDate').onchange=$('#quickList').onchange=$('#scope').onchange=adjust;adjust();$('#quickName').focus();
 }
 function readWidget(id){
-  const config=JSON.parse(bridge?.dashboard(id)||'{}');
+  let config;
+  try{config=JSON.parse(bridge?.dashboard(id)||'{}')}catch{return {section:'Missing'}}
+  if(!config||typeof config!=='object')return {section:'Missing'};
   if(!config.section)config.section=config.list?'Named':'All';
   return config;
 }
@@ -252,7 +278,9 @@ function listConfig(id){
     return `<label class="filterChoice">${svg(glyph)}<span class="grow">${esc(label)}</span><input type="radio" name="widgetTarget" value="${section}" data-list="${esc(list)}" ${selected?'checked':''}></label>`;
   };
   const names=listNames();
+  const missing=config.section==='Missing'||config.section==='Named'&&!names.includes(config.list);
   modal('Widget list',`<div id="filterList" data-widget="${id}" class="stack choices" role="radiogroup" aria-label="Widget list">
+    ${missing?'<p class="muted">That list is unavailable. Choose another list for this widget.</p>':''}
     ${option('All','All lists','tasks')+option('Starred','Starred','star')}
     <h3>Plans</h3>${periodNames.map(k=>option(k,k==='Day'?'Today':'This '+k.toLowerCase(),'plan')).join('')}
     ${names.length?'<h3>My lists</h3>':''}${names.map(name=>option('Named',name,'folder',name)).join('')}
@@ -266,7 +294,7 @@ function saveWidgetList(){
   const data={section:choice.value,list:choice.dataset.list,completed:$('#includeDone').checked};
   if(!bridge?.saveListWidget(id,JSON.stringify(data)))return toast('Could not save this widget');
   const stored=readWidget(id);
-  if(stored.section!==data.section||stored.list!==data.list)return toast('Widget changed. Choose again.');
+  if(stored.section!==data.section||stored.list!==data.list||!!stored.completed!==data.completed)return toast('Widget changed. Choose again.');
   closeSheet();toast('Widget updated');
 }
 function widgetTask(id){

@@ -553,7 +553,7 @@ function settings(){
   ${btn('archiveList','Archived items · '+db.items.filter(x=>x.archived).length)}
   ${btn('export','Export backup (.json)')+btn('restore','Restore backup')+btn('csv','Export activity (.csv)')}
   <small>Exports are unencrypted. Keep them private. Uninstalling clears local data. Custom audio and lock settings stay on this phone.</small>
-  </div></details><details><summary>About Dawnstitch</summary><div class="stack"><small>Android preview 0.7.1 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
+  </div></details><details><summary>About Dawnstitch</summary><div class="stack"><small>Android preview 0.8.0 · GPL-3.0-only<br>No Internet permission, analytics collection, ads or account. Data stays here unless you share or export it.</small>
   ${btn('intro','Quick tour')+btn('repo','Source, releases & feedback')}</div></details>${btn('prefs',t('save')+' settings','hot saveSettings')}`);
   installWheel('accent');
 }
@@ -692,7 +692,7 @@ function act(a,b,k,j,e){
     case 'restore':case 'ics':return openFile(a);
     case 'permissions':case 'battery':case 'appInfo':case 'sound':case 'exact':case 'notify':case 'repo':case 'lock':return bridge?.device(a);
     case 'agendaDone':p.showAgendaDone=$('#agendaDone').checked;save();return;
-    case 'widgets':return modal('Home screen widgets',toggle('agendaDone','Show completed items in agenda',!!p.showAgendaDone)+'<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Swipe up on Agenda for 30 days of plans. Tap + to add a task, or the date to open Plan. Tap the List widget heading to choose its list. Swipe through habits vertically.</p>'+['Dashboard','Agenda','Lists','Habits','Progress','History'].map(n=>btn('pin:'+n,'Add '+({Agenda:'scrollable agenda',Dashboard:'daily dashboard',Lists:'task list'}[n]||n))).join(''));
+    case 'widgets':return modal('Home screen widgets',toggle('agendaDone','Show completed items in agenda',!!p.showAgendaDone)+'<p>Press and hold an empty spot on your home screen, choose Widgets and find Dawnstitch. Or request a widget below. Swipe up on Agenda for 30 days of plans. Tap + to add a task, or the date to open Plan. Tap a Task list widget heading to choose a plan or list and set whether it shows completed tasks. Swipe through habits vertically.</p>'+['Dashboard','Agenda','Lists','Habits','Progress','History'].map(n=>btn('pin:'+n,'Add '+({Agenda:'scrollable agenda',Dashboard:'daily dashboard',Lists:'task list'}[n]||n))).join(''));
     case 'pin':return bridge?.device(b);
     case 'intro':return intro();
     case 'begin':case 'later':p.seen=true;if(save()){closeSheet();if(a==='begin')choose()}return;

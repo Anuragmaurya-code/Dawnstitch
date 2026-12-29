@@ -4,22 +4,20 @@
 
 [Android builds](https://github.com/Anuragmaurya-code/Dawnstitch/actions/workflows/android.yml) · [Privacy](docs/PRIVACY.md) · [Report an issue](https://github.com/Anuragmaurya-code/Dawnstitch/issues) · [Contribute](CONTRIBUTING.md)
 
-[0.7.1 build checks and screenshots](https://github.com/Anuragmaurya-code/Dawnstitch/actions/runs/52532036011) · The Phone-screens and Android-screens artifacts contain app and widget previews made with sample data. GitHub limits artifact retention.
+Each [Android workflow run](https://github.com/Anuragmaurya-code/Dawnstitch/actions/workflows/android.yml) includes phone and widget screenshots using sample data. GitHub limits artifact retention.
 
-## What's new in 0.7.1
+## What's new in 0.8.0
 
-- Tap links in task or habit details to open the associated app or browser. LinkedIn profiles open in LinkedIn when available.
-- **Settings → Widgets → Show completed items in agenda** applies to every agenda widget. Completed items are hidden by default. This leaves task history intact.
-- Follow the sunrise progress card on **Habits**. Switch between Habits, Plan, Tasks and Insights from the bottom bar. The centre **+** adds an item.
-- **Plan** keeps back-to-back events apart, shows free slots and flags overlaps. Tap a free slot to schedule a new or existing item.
-- **Tasks** opens in Planner. Choose a list, change the time period or open Pending for everything still outstanding. Open a task to read its full notes.
-- All six launcher widgets share a dark background, colour accents, larger controls and new previews. In Task list, overdue tasks appear in red above upcoming work.
+- Swipe between Day, Week, Month, Quarter, Year and custom lists in **Tasks**. The number beside each tab counts unfinished tasks.
+- Create or rename a list, or remove it while keeping its tasks and history. Empty lists survive backup and restore.
+- Each **Task list** widget can show a different plan or list. Its title, rows and **+** action follow the same selection. Turn on **Show completed tasks** for any copy.
+- Use **All open** for unfinished tasks from every date and list. The list menu also opens Timeline and Task history.
 
 ## Try the preview
 
-[Download Dawnstitch 0.7.1 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.7.1-preview/Dawnstitch-0.7.1-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.7.1-preview)
+[Download Dawnstitch 0.8.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.8.0-preview/Dawnstitch-0.8.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.8.0-preview)
 
-**Moving from 0.7.0 or earlier** — In the old app, export a fresh JSON backup from the backup button in the header. Include any recent imports. Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
+**Moving from 0.7.1 or earlier** — In the old app, export a fresh JSON backup from the backup button in the header. Include any recent imports. Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
 
 Android 9 or later with a current Android System WebView. This is a development preview. Back up locally before updating or uninstalling. Each automatic build uses a temporary development signing key. A different build may require uninstalling the previous copy first. Uninstalling deletes app data.
 
@@ -27,19 +25,21 @@ Android 9 or later with a current Android System WebView. This is a development 
 2. Tap a checkmark to log today. Tap a square in **Check-in** or a day in **Weekly** to log or undo an earlier date. An entry before the start date leaves the scheduled start intact. For a measurable goal, **+** adds your chosen amount. The pencil lets you correct the total.
 3. Tap a habit name to edit history, journal or mark a rest day. Use **Settings → Habits** to find routines outside today's schedule.
 4. Open **Plan** to fill a gap, copy tasks to multiple dates, share the day or import a local calendar file.
-5. In **Tasks → Timeline**, use the circle beside an earlier task to complete it. Tap **Completed** under its date to reopen it. Use the date in the header to jump to an older day.
+5. In **Tasks → list menu → Timeline**, use the circle beside an earlier task to complete it. Tap **Completed** under its date to reopen it. In Day, tap the date to jump to an older day.
 6. Use **Settings → Backup → Export backup** to save a JSON copy. CSV exports are for analysis. Restore uses JSON and replaces current data after confirmation.
 
 ## Plan a week or a year
 
-Open **Tasks → Planner**. Tap **All lists** or the current list name to switch projects or create a **New list**. Long list names appear in full in the picker. The period menu starts on **Day**. The three-dot menu contains sorting, starred tasks, history and import.
+Open **Tasks**. Swipe the page left or right to switch lists, or scroll the tab names independently and tap one. The top-left button opens all sections and lists. Use the star tab to collect priorities, the arrows beside the heading to sort, and the three dots for list options.
 
-- **Day** shows tasks scheduled for the selected date and undated inbox tasks. Choose **Across all dates** to review a list across plans.
+- **New list** creates a named tab. Items added there default to no date. Assigning a date schedules the task while keeping it in the list. Custom lists show their tasks across dates.
+- Open a custom list and choose **⋮ → Rename list** or **⋮ → Delete list**. Confirm deletion to remove the list only. Keep its items with no list or move them to another named list. A widget pointing at a deleted list prompts for a new selection.
+- **Day** shows scheduled tasks for the selected date and undated tasks without a list.
 - **Week**, **Month**, **Quarter** and **Year** are separate reference lists. Use the arrows to move between periods. Tap **+** and choose any date inside the period. To put a reference task on your calendar, open it and select **Schedule**. This moves the task and keeps its details.
-- **Tasks → Pending** shows unfinished occurrences across all lists, including overdue, undated, reference and upcoming tasks. Repeating tasks show unresolved history and their next open date. Tap the red overdue count in Plan or the agenda widget to open Pending.
-- **Settings → Reminders → Pin unfinished weekly plans every day** keeps a quiet ongoing notification for the current week's reference tasks. Allow notifications. It refreshes on changes and day rollover, opens the weekly plan and clears when the list is finished. Older unfinished tasks remain in Pending.
+- **Tasks → All open** shows unfinished occurrences across all lists, including overdue, undated, reference and upcoming tasks. Repeating tasks show unresolved history and their next open date. Tap the red overdue count in Plan or the agenda widget to open All open.
+- **Settings → Reminders → Pin unfinished weekly plans every day** keeps a quiet ongoing notification for the current week's reference tasks. Allow notifications. It refreshes on changes and day rollover, opens the weekly plan and clears when the list is finished. Older unfinished tasks remain in All open.
 - Use **More options** for repeat schedules, reminders, a colour wheel and subtasks.
-- Tap a task title in Plan, Tasks or a widget for details. Tap its circle to complete it. Open Completed to undo. **Won’t do** skips one occurrence and keeps it separate from completed work. Reopen it from Planner.
+- Tap a task title in Plan, Tasks or a widget for details. Tap its circle to complete it. Open Completed to undo. **Won’t do** skips one occurrence and keeps it separate from completed work. Expand **Won’t do** in the list to reopen it.
 - Use **Reschedule** on an occurrence to move it to another day. Editing the main recurring item changes its series.
 - Choose a colour from the circular picker or enter RGB or HEX. An AMOLED theme is available in Settings.
 
@@ -92,7 +92,11 @@ Long-press your home screen and choose **Widgets → Dawnstitch → Scrollable a
 
 ### Task list widget
 
-Choose **Dawnstitch → Task list**. Tap the heading to choose a list for this widget. Each copy has its own selection. Use **+** to add to that list. Completed and skipped items leave the widget.
+Choose **Dawnstitch → Task list**. Tap the widget heading, pick a plan or a custom list, then press **Save**. Each copy remembers its own choice. **+** opens a new task in that destination.
+
+- **Plans** follows the current day, week, month, quarter or year. A week respects your first weekday setting. Planning sections stay separate from scheduled day tasks.
+- **My lists** follows the exact list you chose, including when a custom list has the same name as a period. **Starred** and **All lists** are also available.
+- Completed tasks are hidden by default. Turn on **Show completed tasks** in that widget’s picker to include them at the end. Skipped tasks stay hidden.
 
 ### Check-ins from the launcher
 
