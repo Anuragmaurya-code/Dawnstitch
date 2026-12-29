@@ -229,6 +229,58 @@ public final class WidgetChecks extends Instrumentation {
         rows.onDataSetChanged();
         if(!rows.entries.stream().anyMatch(e->e.label.contains("Laundry")))throw new AssertionError("Expand complete");
     }
+    // Exercise a WebView tap, not just the markup. Stop all outgoing VIEW intents
+    // inside this test process so no external app receives any test data.
+    private void checkProfileLink() throws Exception {
+        Store.write(c,"");
+        Activity main=startActivitySync(new Intent(c,Main.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        java.util.concurrent.BlockingQueue<Intent> routes=new java.util.concurrent.LinkedBlockingQueue<>();
+        ActivityMonitor monitor=new ActivityMonitor(){
+            @Override public ActivityResult onStartActivity(Intent intent){
+                if(!Intent.ACTION_VIEW.equals(intent.getAction()))return null;
+                routes.add(new Intent(intent));
+                return new ActivityResult(Activity.RESULT_CANCELED,null);
+            }
+        };
+        addMonitor(monitor);
+        try{
+            String url="https://www.linkedin.com/in/dawnstitch-example";
+            String description="**1\\. Example**\n[Open LinkedIn profile]\n("+url+")";
+            android.webkit.WebView[] target=new android.webkit.WebView[1];
+            runOnMainSync(()->target[0]=(android.webkit.WebView)((ViewGroup)main.findViewById(android.R.id.content)).getChildAt(0));
+            android.webkit.WebView web=target[0];
+            String script="(()=>{if(typeof taskInfo!=='function')return null;"+
+                "if(!document.querySelector('.noteLink')){taskInfo({...newItem('task'),name:'Test',details:"+
+                JSONObject.quote(description)+"},today());return null;}"+
+                "const r=document.querySelector('.noteLink').getBoundingClientRect();"+
+                "return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()";
+            JSONArray position=null;
+            for(int i=0;i<80&&position==null;i++){
+                Thread.sleep(150);
+                java.util.concurrent.BlockingQueue<String> values=new java.util.concurrent.LinkedBlockingQueue<>();
+                runOnMainSync(()->web.evaluateJavascript(script,v->values.offer(String.valueOf(v))));
+                String result=values.poll(2,java.util.concurrent.TimeUnit.SECONDS);
+                if(result!=null&&result.startsWith("["))position=new JSONArray(result);
+            }
+            if(position==null||!routes.isEmpty())throw new AssertionError("Missing link or unsolicited navigation");
+            float x=(float)position.getDouble(0),y=(float)position.getDouble(1);
+            long down=SystemClock.uptimeMillis();
+            for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+                MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,x,y,0);
+                event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+                runOnMainSync(()->web.dispatchTouchEvent(event));
+                event.recycle();
+                Thread.sleep(60);
+            }
+            Intent opened=routes.poll(5,java.util.concurrent.TimeUnit.SECONDS);
+            if(opened==null||!"com.linkedin.android".equals(opened.getPackage())||!url.equals(opened.getDataString()))
+                throw new AssertionError("Profile tap routed to "+opened);
+        }finally{
+            removeMonitor(monitor);
+            runOnMainSync(main::finish);
+            waitForIdleSync();
+        }
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();
         c=getTargetContext();today=LocalDate.now();
@@ -271,6 +323,7 @@ public final class WidgetChecks extends Instrumentation {
             checkFeed();
             checkLists();
             dashboardAndAlarms();
+            checkProfileLink();
             result.putString("stream","WIDGET_CHECKS_PASSED");
         }catch(Throwable error){
             result.putString("stream",android.util.Log.getStackTraceString(error));

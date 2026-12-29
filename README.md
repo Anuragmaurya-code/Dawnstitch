@@ -4,41 +4,48 @@
 
 [Android builds](https://github.com/Anuragmaurya-code/Dawnstitch/actions/workflows/android.yml) · [Privacy](docs/PRIVACY.md) · [Report an issue](https://github.com/Anuragmaurya-code/Dawnstitch/issues) · [Contribute](CONTRIBUTING.md)
 
-<p align="center"><img src="docs/home.png" width="31%" alt="Habits and daily progress"> <img src="docs/consecutive.png" width="31%" alt="Day plan and checklist"> <img src="docs/task.png" width="31%" alt="Task timeline"></p>
+[0.7.1 build checks and screenshots](https://github.com/Anuragmaurya-code/Dawnstitch/actions/runs/52532036011) · The Phone-screens and Android-screens artifacts contain app and widget previews made with sample data. GitHub limits artifact retention.
+
+## What's new in 0.7.1
+
+- Tap links in task or habit details to open the associated app or browser. LinkedIn profiles open in LinkedIn when available.
+- **Settings → Widgets → Show completed items in agenda** applies to every agenda widget. Completed items are hidden by default. This leaves task history intact.
+- Follow the sunrise progress card on **Habits**. Switch between Habits, Plan, Tasks and Insights from the bottom bar. The centre **+** adds an item.
+- **Plan** keeps back-to-back events apart, shows free slots and flags overlaps. Tap a free slot to schedule a new or existing item.
+- **Tasks** opens in Planner. Choose a list, change the time period or open Pending for everything still outstanding. Open a task to read its full notes.
+- All six launcher widgets share a dark background, colour accents, larger controls and new previews. In Task list, overdue tasks appear in red above upcoming work.
 
 ## Try the preview
 
-[Download Dawnstitch 0.6.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.6.0-preview/Dawnstitch-0.6.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.6.0-preview)
+[Download Dawnstitch 0.7.1 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.7.1-preview/Dawnstitch-0.7.1-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.7.1-preview)
 
-**Moving from 0.5.0 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
+**Moving from 0.7.0 or earlier** — In the old app, export a fresh JSON backup from the backup button in the header. Include any recent imports. Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
 
 Android 9 or later with a current Android System WebView. This is a development preview. Back up locally before updating or uninstalling. Each automatic build uses a temporary development signing key. A different build may require uninstalling the previous copy first. Uninstalling deletes app data.
 
 1. From **Habits**, use **+** to build or quit a habit, measure a target or set a weekly goal. Use **Tasks** for checklists and **Plan** for time blocks and notes.
-2. Tap a checkmark to log today. Tap a coloured square in **Tick** or a day in **Weekly** to log or undo an earlier date. An entry before the start date leaves the scheduled start intact. For a measurable goal, **+** adds your chosen amount. The pencil lets you correct the total.
-3. Tap a habit name to edit history, journal or mark a rest day. Use **Settings → Manage and reorder habits** to find routines outside today's schedule.
+2. Tap a checkmark to log today. Tap a square in **Check-in** or a day in **Weekly** to log or undo an earlier date. An entry before the start date leaves the scheduled start intact. For a measurable goal, **+** adds your chosen amount. The pencil lets you correct the total.
+3. Tap a habit name to edit history, journal or mark a rest day. Use **Settings → Habits** to find routines outside today's schedule.
 4. Open **Plan** to fill a gap, copy tasks to multiple dates, share the day or import a local calendar file.
 5. In **Tasks → Timeline**, use the circle beside an earlier task to complete it. Tap **Completed** under its date to reopen it. Use the date in the header to jump to an older day.
-6. Use **Settings → Export backup** to save a JSON copy. CSV exports are for analysis. Restore uses JSON and replaces current data after confirmation.
+6. Use **Settings → Backup → Export backup** to save a JSON copy. CSV exports are for analysis. Restore uses JSON and replaces current data after confirmation.
 
 ## Plan a week or a year
 
-Open **Tasks → Planner**. Use the horizontal list tabs to switch projects and **+ New list** to create one. The period menu starts on **Day**. The three-dot menu contains sorting, starred tasks, history and import.
+Open **Tasks → Planner**. Tap **All lists** or the current list name to switch projects or create a **New list**. Long list names appear in full in the picker. The period menu starts on **Day**. The three-dot menu contains sorting, starred tasks, history and import.
 
 - **Day** shows tasks scheduled for the selected date and undated inbox tasks. Choose **Across all dates** to review a list across plans.
 - **Week**, **Month**, **Quarter** and **Year** are separate reference lists. Use the arrows to move between periods. Tap **+** and choose any date inside the period. To put a reference task on your calendar, open it and select **Schedule**. This moves the task and keeps its details.
 - **Tasks → Pending** shows unfinished occurrences across all lists, including overdue, undated, reference and upcoming tasks. Repeating tasks show unresolved history and their next open date. Tap the red overdue count in Plan or the agenda widget to open Pending.
-- **Settings → Pin unfinished weekly plans every day** keeps a quiet ongoing notification for the current week's reference tasks. Allow notifications. It refreshes on changes and day rollover, opens the weekly plan and clears when the list is finished. Older unfinished tasks remain in Pending.
+- **Settings → Reminders → Pin unfinished weekly plans every day** keeps a quiet ongoing notification for the current week's reference tasks. Allow notifications. It refreshes on changes and day rollover, opens the weekly plan and clears when the list is finished. Older unfinished tasks remain in Pending.
 - Use **More options** for repeat schedules, reminders, a colour wheel and subtasks.
 - Tap a task title in Plan, Tasks or a widget for details. Tap its circle to complete it. Open Completed to undo. **Won’t do** skips one occurrence and keeps it separate from completed work. Reopen it from Planner.
 - Use **Reschedule** on an occurrence to move it to another day. Editing the main recurring item changes its series.
 - Choose a colour from the circular picker or enter RGB or HEX. An AMOLED theme is available in Settings.
 
-<p align="center"><img src="docs/planner.png" width="31%" alt="Weekly reference plan"> <img src="docs/wheel.png" width="31%" alt="Circular colour picker"> <img src="docs/Dashboard.png" width="31%" alt="Daily dashboard widget"></p>
-
 ### Daily dashboard
 
-Add **Dawnstitch · Daily dashboard** to your home screen. Tap the date to choose the task list, show or hide sections and move sections up. Each instance has its own settings. A task list filter applies to tasks. Habits remain visible across lists.
+Add **Dawnstitch · Daily dashboard** to your home screen. Tap the **Today** heading to choose the task list, show or hide sections and move sections up. Each instance has its own settings. A task list filter applies to tasks. Habits remain visible across lists.
 
 - Red rows are undated or overdue. They remain open until completed or skipped. Reference items stay separate.
 - The top fraction counts today's tasks and habits plus undated tasks. Habit bars show weekly check-ins or today's measured progress.
@@ -47,7 +54,7 @@ Add **Dawnstitch · Daily dashboard** to your home screen. Tap the date to choos
 ### Bring your data over
 
 1. Export a Dawnstitch JSON backup and keep it outside the app. For Google exports, extract your Calendar and Tasks files from the archive on your device.
-2. Open **Settings → Import Calendar or Tasks**. Choose a Calendar ICS file or a Tasks JSON export. **Restore backup** is only for replacing the entire Dawnstitch database with a Dawnstitch backup.
+2. Open **Settings → Import**. Choose a Calendar ICS file or a Tasks JSON export. **Restore backup** is only for replacing the entire Dawnstitch database with a Dawnstitch backup.
 3. Check the preview, counts and warnings. Import one file at a time. Compare a recurring event, a completed task, a description and your next reminder with the originals. Keep the source until you have checked the migration.
 
 The importer reads VEVENT, VTODO and task-list JSON. Calendar events become tasks. It keeps descriptions, links and locations supplied in ICS, and preserves task notes and completion data when available. Child tasks are also listed as parent checklist entries. The checklist and separate child records can be changed independently. Re-importing a known ID skips it. This is a one-time copy with no Google sign-in or ongoing sync.
@@ -56,7 +63,7 @@ Basic daily, weekly, monthly and yearly repeats, weekly weekday groups, exclusio
 
 ### Set up persistent alarms
 
-1. In Settings, allow reminders, check the alarm channel and grant precise alarm access if Android offers it. On HyperOS check Background autostart and app battery restrictions. Check your alarm volume.
+1. In **Settings → Device and permissions**, allow reminders, check the alarm channel and grant precise alarm access if Android offers it. On HyperOS check Background autostart and app battery restrictions. Check your alarm volume.
 2. Open a task or habit, enable Persistent alarm and choose a time. Set a snooze interval from 1 to 1,440 minutes and 0 to 20 automatic retries. Additional alarm-sound times use the same controls.
 3. Try a low-stakes reminder with your screen locked. Snooze postpones the alert. Complete logs that occurrence. Dismiss ends this alert without completing the task. App lock hides personal details and disables completion until you unlock the app. Notes have no completion action.
 4. Check **Reminder history** for the last 60 actions or posting attempts. A posting record cannot confirm that a sound was heard.
@@ -65,24 +72,17 @@ The app schedules alarms with Android and rechecks them after reboot, clock chan
 
 Optional daily backups are private to this installation. Save preferences to enable them. The most recent save for each day occupies one of seven rotating slots. Disabling backups removes those copies. Uninstalling removes all internal copies, so export a file before switching builds.
 
-
 ### Habit editor
-
-<p align="center"><img src="docs/categories.png" width="40%" alt="Category selector and schedule"> <img src="docs/reminders.png" width="40%" alt="Reminder times and save controls"></p>
 
 Choose a category or type a custom name. Use the arrow beside the field to show or hide suggestions. Pick a reminder time and tap **Add time** for each additional reminder. Saving also includes the last selected time.
 
 ### Analytics
 
-<p align="center"><img src="docs/analytics.png" width="320" alt="Analytics with habit switcher, streaks and completion trend"></p>
-
-Tap the chart in the header. Use the arrows to switch habits, or tap the habit name to choose from your list. Compare 7, 30 or 90 days and scroll down for weekday rates, the activity grid and streak history.
+Open **Insights** in the bottom bar. Use the arrows to switch habits, or tap the habit name to choose from your list. Compare 7, 30 or 90 days and scroll down for weekday rates, the activity grid and streak history.
 
 ### Scrollable agenda
 
-<p align="center"><img src="docs/Scrollable.png" width="200" alt="Scrollable agenda with daily groups, pending tasks and timed blocks"></p>
-
-Long-press your home screen and choose **Widgets → Dawnstitch → Scrollable agenda**. You can also request it from Settings → Home screen widgets. Resize it to two columns and swipe vertically through the next 30 days, including today. Days without entries are omitted. The top date stays on today.
+Long-press your home screen and choose **Widgets → Dawnstitch → Scrollable agenda**. You can also request it from Settings → Widgets. Resize it to two columns and swipe vertically through the next 30 days, including today. Days without entries are omitted. The top date stays on today.
 
 - Tap **+** to create a task or the top date to open today's plan.
 - Tap a date heading to see that day. Tap a title for the task or habit details.
@@ -96,12 +96,9 @@ Choose **Dawnstitch → Task list**. Tap the heading to choose a list for this w
 
 ### Check-ins from the launcher
 
-<p align="center"><img src="docs/History160.png" width="44%" alt="Habit history with square cells"></p>
-<p align="center"><img src="docs/Habits340.png" width="44%" alt="All habits and weekly check-ins"> <img src="docs/Progress110.png" width="44%" alt="Measured progress with step controls"></p>
+Swipe vertically to move between habits. The shortest height keeps the main check-in control. Increase the height to see the day tiles or history grid.
 
-Swipe vertically to move between habits. Resize the widget to display more rows at once.
-
-- **All habits** shows scheduled habits. Tap the large circle to check in today or tap one of the seven day tiles to update that date.
+- **All habits** shows scheduled habits. Tap the check-in button to log today or tap one of the seven day tiles to update that date.
 - **Habit progress** shows a measured goal. Use plus and minus to change today's amount by your chosen step. Day tiles add one step to that day.
 - **Habit card** displays a 21-week activity grid and today's action.
 
@@ -116,7 +113,7 @@ Tap the habit name for details. Enabling device lock hides content and disables 
 | Tasks | Lists, search, recurrence, overdue items, checklists that complete and reopen the parent |
 | Insights | Calendar, activity grid, journal, current and longest streak, streak history, 7/30/90-day trends, weekday and month summaries |
 | Reminders | Local alerts, alarm sound channel, daily planning, weekly review, timed task lead time and reboot rescheduling |
-| Home screen | Daily dashboard, Scrollable agenda, All habits, Habit progress and Habit card. Use the right-hand button to log progress. Tap the page counter to cycle. On a compact card, tap the name to cycle. Habit progress requires a measured goal. |
+| Home screen | Daily dashboard, Scrollable agenda, Task list, All habits, Habit progress and Habit card. Swipe vertically to see more entries. Habit progress requires a measured goal. |
 | Preferences | AMOLED, midnight, forest, paper and system themes, accent colours, typefaces, first weekday, start tab, haptics, confetti and local audio |
 | Privacy | Device credential gate, app-private storage, offline backups, no Internet permission |
 
