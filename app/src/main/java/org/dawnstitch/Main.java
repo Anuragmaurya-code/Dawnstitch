@@ -28,7 +28,7 @@ public final class Main extends Activity {
         super.onCreate(state);
         if(state==null)widgetRoute(getIntent());
         web=new WebView(this);
-        web.setBackgroundColor(Color.rgb(16,19,29));
+        web.setBackgroundColor(Color.rgb(14,20,27));
         web.setVisibility(View.INVISIBLE);
         setContentView(web);
         if(Build.VERSION.SDK_INT>=30){
@@ -150,6 +150,27 @@ public final class Main extends Activity {
         runOnUiThread(()->{try{task.run();}catch(Exception e){message("This device cannot open that option");}});
     }
     public final class Bridge {
+        @JavascriptInterface public void appearance(String hex,boolean light){
+            if(hex==null||!hex.matches("#[0-9A-Fa-f]{6}"))return;
+            safely(()->{
+                int color=Color.parseColor(hex);
+                Window window=getWindow();
+                View decor=window.getDecorView();
+                decor.setBackgroundColor(color);
+                web.setBackgroundColor(color);
+                window.setStatusBarColor(color);
+                window.setNavigationBarColor(color);
+                if(Build.VERSION.SDK_INT>=30){
+                    int flags=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    WindowInsetsController controller=window.getInsetsController();
+                    if(controller!=null)controller.setSystemBarsAppearance(light?flags:0,flags);
+                }else{
+                    int flags=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    int ui=decor.getSystemUiVisibility();
+                    decor.setSystemUiVisibility(light?ui|flags:ui&~flags);
+                }
+            });
+        }
         @JavascriptInterface public String read(){return snapshot=Store.read(Main.this);}
         @JavascriptInterface public boolean changed(){return !Objects.equals(snapshot,Store.read(Main.this));}
         @JavascriptInterface public boolean save(String raw){

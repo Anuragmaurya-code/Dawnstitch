@@ -111,7 +111,7 @@ function tick(x,k,cls=''){
 function card(x,k){
   const m=x.kind==='measure',w=mode==='Weekly',s=stats(x,today(),p.first),list=range(weekStart(k,p.first),7);
   const info=(s.current+' '+(x.kind==='week'?'wk':'day')+' streak')+(w?'  ·  '+weekly(x,k,p.first)+'/'+(x.kind==='week'?x.goal:list.filter(d=>due(x,d)).length)+' days':'')+(m?'  ·  '+value(x,k)+' / '+x.goal+' '+esc(x.unit):'')+(log(x,k).skip?' · Rest':'');
-  return `<section class="card routine" style="--c:${x.color}"><div class="row">
+  return `<section class="card routine" style="${tone(x.color)}"><div class="row">
     ${btn('detail:'+x.id+':'+k,`<span class="badge">${esc(x.icon)}</span><span class="grow"><h3>${esc(cleanName(x))}</h3><small>${info}</small></span>`,'bare grow left')}
     ${w?'':m?btn('amount:'+x.id+':'+k,svg('edit'),'bare tool','Set amount')+tick(x,k):tick(x,k)}
     ${btn('edit:'+x.id,svg('dots'),'bare more','Edit '+x.name)}</div>
@@ -180,7 +180,7 @@ function plan(){
     if(start>last)html+=gap(last,start);
     if(current<start){html+=marker;marker=''}
     const when=x.time+' – '+hm(end%1440)+(end>=1440?' +1':'');
-    html+=`<div class="event" style="--c:${x.color}"><span class="badge">${esc(x.icon)}</span>
+    html+=`<div class="event" style="${tone(x.color)}"><span class="badge">${esc(x.icon)}</span>
     ${btn((habit(x)?'detail:':'openTask:')+x.id+':'+day,`<span class="grow"><h3 class="${done(x,day)?'strike':''}">${esc(cleanName(x))}</h3><small>${when} · ${x.duration} min</small>${start<occupied?'<small class="overlap">Overlaps earlier block</small>':''}</span>`,'bare grow left')}
     ${tick(x,day,'circle')}</div>`;
     last=Math.max(last,end);occupied=Math.max(occupied,end);
@@ -191,7 +191,7 @@ function plan(){
 }
 function taskRow(x,k){
   const meta=[refused(x,k)?'Won’t do':'',x.time,x.group!==x.name?x.group:''].filter(Boolean);
-  return `<div class="todo" style="--c:${x.color}"><div class="row">${tick(x,k,'circle')}
+  return `<div class="todo" style="${tone(x.color)}"><div class="row">${tick(x,k,'circle')}
     ${btn((habit(x)?'detail:':'openTask:')+x.id+':'+k,`<span class="grow"><h3 class="${done(x,k)?'strike':''}">${esc(x.name)}</h3>${meta.length?'<small class="stamp">'+esc(meta.join(' · '))+'</small>':''}${x.details?'<small class="excerpt">'+esc(excerpt(x))+'</small>':''}</span>`,'grow bare left')}
     ${btn('edit:'+x.id,svg('edit'),'bare tool','Edit '+x.name)}</div>
     ${x.steps.map((s,i)=>btn('step:'+x.id+':'+k+':'+i,svg((log(x,k).checks||[]).includes(s)?'complete':'circle')+esc(s),'bare subtask')).join('')}</div>`;
@@ -239,6 +239,17 @@ function tasks(){
   return bar+`<div class="between">${btn(timeline?'view:All Tasks':'view:Timeline',svg(timeline?'clock':'left')+(timeline?'All tasks & history':'Back to timeline'),'bare link')+btn('timelineList',esc(group||'All lists')+svg('down'),'bare chooseGroup')}</div>`+
     (timeline?'':tabs('tasks',['Open','Completed','All'],taskMode))+inbox+(groupsHtml||(!inbox?empty('No matching tasks.','new:task','+ Add task'):''));
 }
+function luminance(hex){
+  const [r,g,b]=hex.slice(1).match(/../g).map(n=>parseInt(n,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
+  return r*.2126+g*.7152+b*.0722;
+}
+function tone(color){
+  const light=document.body.dataset.theme==='paper',lum=luminance(color);
+  // Keep the chosen fill, but make very dark or light outlines readable on the current card.
+  const ring=(light?lum>.28:lum<.24)?'color-mix(in srgb,var(--c) 48%,var(--text))':'var(--c)';
+  return '--c:'+color+';--on:'+(lum>.2?'#06110e':'#fff')+';--ring:'+ring;
+}
+let lastSurface;
 function render(){
   const light=p.theme==='paper'||p.theme==='system'&&matchMedia('(prefers-color-scheme: light)').matches;
   document.body.dataset.theme=light?'paper':p.theme==='system'?'midnight':p.theme;
@@ -246,9 +257,12 @@ function render(){
   document.body.dataset.tab=tab;
   document.documentElement.style.setProperty('--accent',p.accent);
   // Keep text and icons legible for any custom colour.
-  const rgb=p.accent.slice(1).match(/../g).map(n=>parseInt(n,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
-  const lum=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
-  document.body.style.setProperty('--ink',lum>.18?'#081311':'#fff');
+  const lum=luminance(p.accent);
+  if(bridge?.appearance&&lastSurface!==document.body.dataset.theme){
+    lastSurface=document.body.dataset.theme;
+    bridge.appearance(getComputedStyle(document.body).getPropertyValue('--bg').trim(),light);
+  }
+  document.body.style.setProperty('--ink',lum>.2?'#06110e':'#fff');
   document.body.style.setProperty('--link',light?(lum>.13?'#126453':p.accent):(lum<.34?'color-mix(in srgb,var(--accent),white 62%)':p.accent));
   const dateText=(day===today()?t('today'):dow(day))+', '+fmt(day);
   const heading=tab==='habits'?'Dawnstitch':tab==='plan'?'Day plan':t(tab);
@@ -409,7 +423,7 @@ function editor(x,copy=false){
           l.checks=y.steps.filter(s=>l.checks?.includes(s));l.v=+(l.checks.length===y.steps.length);
         }
       }
-      if(exists)db.items[db.items.indexOf(x)]=y;else db.items.push(y);
+      if(exists)db.items[db.items.findIndex(row=>row.id===x.id)]=y;else db.items.push(y);
       if(save()){
         closeSheet();group='';search='';taskMode=y.kind==='note'?'All':'Open';if(!exists&&taskView!=='Planner')taskView='Timeline';else if(taskView==='Planner'&&!habit(y)){planList=y.group;starsOnly=false}
         if(!exists){day=y.start;if(tab!=='plan'||y.undated)tab=habit(y)?'habits':'tasks';mode=y.kind==='measure'?'Measure':y.kind==='week'?'Weekly':'Tick'}
@@ -435,7 +449,7 @@ function amount(x,k){
 function detail(x,k){
   selected=k;month=k.slice(0,7)+'-01';
   const cells=range(weekStart(month,p.first),42),l=log(x,k);
-  modal(x.name,`<div class="stack" style="--c:${x.color}">
+  modal(x.name,`<div class="stack" style="${tone(x.color)}">
   <div class="between">${btn('edit:'+x.id,svg('edit')+' Edit')+btn('analyze:'+x.id,svg('insights')+' Statistics')}</div>
   ${x.details?`<p>${esc(x.details)}</p>`:''}
   <div class="between">${icon('month:'+x.id+':-1','left','Previous month')}<b>${fmt(month,{month:'long',year:'numeric'})}</b>${icon('month:'+x.id+':1','right','Next month')}</div>
@@ -487,7 +501,7 @@ function insights(){
       <div class="between"><small>${fmt(ks[0])}</small><small>${fmt(ks[Math.floor(period/2)])}</small><small>${fmt(today())}</small></div>
     </section>
     <section class="panel stack"><div class="between"><h3>${svg('insights')} Best days</h3>${s.hits?`<span class="best">★  ${best}</span>`:''}</div><small>Completion rate by weekday</small>${bars(scores,wd.map(d=>dow(d).slice(0,2)),100,'%')}</section>
-    <section class="panel stack" style="--c:${x.color}"><h3>${svg('plan')} History</h3>${heat(x,today())}${btn('detail:'+x.id+':'+today(),'Calendar and journal','ghost')}</section>
+    <section class="panel stack" style="${tone(x.color)}"><h3>${svg('plan')} History</h3>${heat(x,today())}${btn('detail:'+x.id+':'+today(),'Calendar and journal','ghost')}</section>
     <section class="panel stack"><h3>${svg('flame')} Streak history</h3>${s.runs.slice().reverse().map(r=>`<div class="between run"><small>${fmt(r.start)}</small><span style="width:${Math.max(20,58*r.run/s.best)}%">${length(r.run)}</span><small>${fmt(r.last)}</small></div>`).join('')||'<small>Your first check-in starts a streak.</small>'}</section>
     <section class="panel stack"><h3>${svg('insights')} Monthly completions</h3>${bars(counts,months.map(k=>fmt(k+'-01',{month:'short'})),Math.max(1,...counts))}</section></div>`;
 }
@@ -548,7 +562,7 @@ function copyDay(){
       if(active().some(y=>due(y,k)&&y.name===x.name&&y.time===x.time&&y.kind===x.kind))continue;
       db.items.push({...x,id:uid(),start:k,end:'',logs:{},repeat:'once'});n++;
     }
-    if(save()){closeSheet();render();toast(n+' items copied')}
+    if(save()){closeSheet();render();toast(n+(n===1?' item copied':' items copied'))}
   };
 }
 function exportData(csv){

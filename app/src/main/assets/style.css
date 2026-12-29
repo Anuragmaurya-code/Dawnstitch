@@ -8,7 +8,7 @@
 [hidden]{display:none!important}
 body[data-theme=forest]{--bg:#0e1b19;--panel:#172924;--sub:#223932;--line:#334c46;--muted:#adc9bd}
 body[data-theme=paper]{color-scheme:light;--bg:#f4f3ef;--panel:#fff;--sub:#eeefeb;--text:#1b272a;--line:#dadeda;--muted:#556466;--warn:#ae273d;--gold:#85550d}
-body[data-theme=amoled]{--bg:#000;--panel:#141517;--sub:#24262a;--text:#fff;--muted:#b8bec5;--line:#34363a}
+body[data-theme=amoled]{--bg:#000000;--panel:#141517;--sub:#24262a;--text:#fff;--muted:#b8bec5;--line:#34363a}
 body{
   --soft:color-mix(in srgb,var(--link) 13%,var(--panel));
   margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;
@@ -72,7 +72,7 @@ progress::-webkit-progress-bar{background:none}progress::-webkit-progress-value{
 .routine .row{gap:5px}.routine .left{gap:11px}.routine .more{margin-right:-7px;width:35px}
 .badge{width:43px;height:43px;display:grid;place-items:center;flex:none;background:var(--sub);background:color-mix(in srgb,var(--c) 15%,var(--sub));border-radius:15px;overflow:hidden;font-size:21px}
 .routine h3{margin-bottom:3px}.routine small{font-size:12px}
-.tick{--tone:var(--c,var(--link));padding:4px;min-width:42px;min-height:42px;flex:none;max-width:30%;border:2px solid var(--tone);background:none;color:var(--text);position:relative}
+.tick{--tone:var(--ring,var(--link));padding:4px;min-width:42px;min-height:42px;flex:none;max-width:30%;border:2px solid var(--tone);background:none;color:var(--text);position:relative}
 .tick:not(.filled):not(.circle):empty:after{content:"✓";color:var(--muted);font-size:18px}
 .filled,.logweek .yes b{background:var(--c);color:var(--on,#0b181a)}
 .tick.circle{min-width:23px;min-height:23px;height:23px;border-radius:30px;padding:1px;font-size:12px}
@@ -84,7 +84,7 @@ progress::-webkit-progress-bar{background:none}progress::-webkit-progress-value{
 .heat{grid-template-rows:repeat(7,1fr);grid-auto-flow:column}
 .months,.letters{color:var(--muted);font-size:10px}.months{height:18px;line-height:14px;white-space:nowrap;overflow:hidden}
 .heat i,.heat button{min-height:0;min-width:0;padding:0;border-radius:3px;aspect-ratio:1;background:color-mix(in srgb,var(--c) 14%,var(--sub))}
-.heat .hit{background:var(--c)}.heat .partial{background:color-mix(in srgb,var(--c) 55%,var(--panel))}
+.heat .hit{background:var(--ring)}.heat .partial{background:color-mix(in srgb,var(--ring) 55%,var(--panel))}
 .heat .now{outline:1.5px solid var(--text)}.heat .blank{background:transparent}
 .week,.cal{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
 .week button{flex-direction:column;gap:5px;padding:7px 0;font-size:15px;border-radius:13px;min-height:54px}
@@ -92,7 +92,7 @@ progress::-webkit-progress-bar{background:none}progress::-webkit-progress-value{
 .logweek{border-top:1px solid var(--line);margin-top:13px;padding-top:5px}
 .logweek button{background:transparent;color:var(--muted);padding-bottom:0}
 .logweek b{border-radius:10px;width:100%;min-height:33px;display:grid;place-items:center;font-size:12px;background:var(--sub)}
-.logweek .now b{outline:1.5px solid var(--c)}.logweek .later b{opacity:.5}
+.logweek .now b{outline:1.5px solid var(--ring)}.logweek .later b{opacity:.5}
 .today{box-shadow:inset 0 0 0 1.5px var(--link)}
 /* Day plan */
 .calendarBox{padding:4px 9px 10px}
@@ -115,7 +115,8 @@ progress::-webkit-progress-bar{background:none}progress::-webkit-progress-value{
 .organizer{padding:7px 11px}.filters,.periodnav{gap:4px}
 .filters .grow{font-size:16px;font-weight:650;letter-spacing:-.25px;padding:5px 3px}
 .filters .grow svg:first-child{color:var(--link)}
-.filters .grow span{min-width:0;overflow-wrap:anywhere}
+.filters .grow span{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:360px){.filters .grow svg:first-child{display:none}.filters .grow{font-size:15px;gap:4px}}
 .filters .round{background:transparent;width:36px}.scopeButton{color:var(--link);font-size:13px;padding:7px 12px;min-height:39px;background:var(--soft);gap:4px;flex:none}
 .periodnav{border-top:1px solid var(--line);margin-top:4px;padding-top:3px}
 .periodnav .round{background:none}.periodnav svg{width:18px}
@@ -163,13 +164,16 @@ summary:after{content:'';width:8px;height:8px;border:solid var(--muted);border-w
 details[open]>summary:after{transform:rotate(225deg);margin-top:4px}
 dialog details details{background:var(--sub);margin-top:10px}
 dialog details .card{padding:0}
-dialog .saveSettings,dialog .sheetActions,dialog .wizard{position:sticky;bottom:0;z-index:2;box-shadow:0 18px 0 var(--bg)}
+dialog .saveSettings{flex-shrink:0}
+dialog .sheetActions,dialog .wizard{position:sticky;bottom:0;z-index:2;box-shadow:0 18px 0 var(--bg)}
 dialog .sheetActions,dialog .wizard{background:var(--bg);padding:10px 0}
 .actions button{justify-content:flex-start}.actions svg{color:var(--link)}
 dialog .wizard button{min-height:50px;font-size:15px;gap:6px}
 .wizard .hot{flex:1}.wizard svg{width:19px;height:19px}
 .steps{display:flex;gap:5px}.steps i{flex:1;height:3px;border-radius:4px;background:var(--line)}.steps i.past{background:var(--accent)}
 #name,#quickName{background:none;border:0;border-radius:0;border-bottom:2px solid var(--link);padding-inline:3px;font-size:20px}
+#quickName:focus-visible,#name:focus-visible{outline:none;border-bottom:3px solid var(--link)}
+#whenTask [data-a=noDate]{align-self:flex-end;min-height:46px;margin:0}
 #sheet .preview{margin:6px auto;width:74px;height:74px;border-radius:24px;font-size:33px;display:grid;place-items:center}
 #days label{flex:none}.icons .round{color:inherit}
 #noDate,[data-a=noDate]{align-self:flex-start;min-height:34px;margin-top:-6px}

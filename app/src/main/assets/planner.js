@@ -39,7 +39,7 @@ function planner(pending=false){
     const copy=`<strong class="${done(x,k)?'strike':''}">${esc(x.name)}</strong>
       ${x.details?'<small class="excerpt">'+esc(excerpt(x))+'</small>':''}
       <small class="stamp">${svg(x.scope?'tasks':x.undated?'inbox':x.time?'clock':'plan')}${esc(subtitle)}${x.repeat!=='once'?svg('repeat'):''}</small>`;
-    return `<div class="row taskline" style="--c:${x.color}">${tick(x,k,'circle')}
+    return `<div class="row taskline" style="${tone(x.color)}">${tick(x,k,'circle')}
       ${btn('openTask:'+x.id+':'+k,copy,'bare grow left taskcopy')}
       ${manual?btn('shift:'+x.id+':up',svg('up'),'bare tool','Move up')+btn('shift:'+x.id+':down',svg('down'),'bare tool','Move down'):btn('starTask:'+x.id,svg('star'),'bare fav '+(x.star?'on':''),x.star?'Unstar '+x.name:'Star '+x.name)}</div>`;
   }
@@ -53,6 +53,7 @@ function planner(pending=false){
   const body=['Overdue','Today','No date','Reference','Open','Upcoming','Completed','Won’t do'].map(section).join('');
   if(pending)return body||empty(search?'No matches':'All caught up',search?'find':'quickTask',search?'Clear search':'New task');
   const ref=!daily&&!all;
+  const finished=body&&!buckets.has('Open')&&!buckets.has('Overdue');
   const label=horizon==='Year'?a.slice(0,4):horizon==='Quarter'?'Q'+(1+Math.floor(date(a).getMonth()/3))+' · '+a.slice(0,4):
     horizon==='Month'?fmt(a,{month:'long',year:'numeric'}):daily?(a===today()?'Today, ':'')+fmt(a,{month:'short',day:'numeric',year:'numeric'}):fmt(a)+' – '+fmt(b)+' '+b.slice(0,4);
   const rangeNav=all?'':`<div class="row periodnav">${icon('periodBack','left','Previous '+horizon)+btn('today',label,'bare grow')+icon('periodNext','right','Next '+horizon)}</div>`;
@@ -65,6 +66,7 @@ function planner(pending=false){
     ${btn('periodMenu',(all?'All dates':horizon)+svg('down'),'scopeButton')+icon('options','dots','List options')}</div>${rangeNav}</section>
     ${starsOnly?btn('starOnly',svg('star')+'Starred only'+svg('close'),'soft filter'):''}
     ${ref&&body?'<small class="guide">Choose Schedule on a task to add it to your calendar.</small>':''}
+    ${finished?empty(buckets.has('Won’t do')?'Nothing left to do':'All tasks completed','quickTask',svg('plus')+'Add task'):''}
     ${body||emptyState}`;
 }
 function chooseList(timeline=false){
@@ -78,22 +80,23 @@ function quickTask(list){
   const scope=taskView==='Planner'&&!['Day','Lists'].includes(horizon)&&list===undefined?horizon:'';
   const names=listNames(),selected=list??(taskView==='Planner'?planList:'');
   modal('New task',field('quickName','Title','','text','maxlength="160" placeholder="What needs doing?"')+
-   '<div class="grid">'+select('quickList','List',String(names.indexOf(selected)),Object.fromEntries([['-1','No list'],...names.map((n,i)=>[String(i),n]),['new','+ New list']]))+
-   select('scope','Plan',scope,{'':'Day to day',Week:'Week plan',Month:'Month plan',Quarter:'Quarter plan',Year:'Year plan'})+'</div>'+
+   select('quickList','List',String(names.indexOf(selected)),Object.fromEntries([['-1','No list'],...names.map((n,i)=>[String(i),n]),['new','+ New list']]))+
    field('newGroup','New list name')+
-   '<div class="grid">'+field('quickDate','Date',day,'date')+field('quickTime','Time · optional','','time')+'</div>'+
-   btn('noDate','No date','bare link')+
+   '<div class="grid">'+select('scope','Plan',scope,{'':'Day to day',Week:'Week plan',Month:'Month plan',Quarter:'Quarter plan',Year:'Year plan'})+
+   field('quickDate','Date',day,'date')+'</div>'+
+   '<div id="whenTask" class="row timePicker">'+field('quickTime','Time · optional','','time')+
+   btn('noDate','No date','bare link')+'</div>'+
    '<details><summary>Details and priority</summary>'+area('quickDetails','Details','')+toggle('quickStar','Starred',false)+'</details>'+
    '<div class="row sheetActions">'+btn('moreTask','More options','bare grow')+btn('quickSave','Save','hot grow')+'</div>');
   const adjust=()=>{
     const ref=!!val('scope');
-    $('#quickTime').parentElement.hidden=ref;
-    sheet.querySelector('[data-a=noDate]').hidden=ref;
+    $('#whenTask').hidden=ref||!val('quickDate');
+    if(ref||!val('quickDate'))$('#quickTime').value='';
     $('#quickDate').parentElement.firstChild.textContent=ref?'Date in this '+val('scope').toLowerCase():'Date';
     if(ref&&!val('quickDate'))$('#quickDate').value=day;
     $('#newGroup').parentElement.hidden=val('quickList')!=='new';
   };
-  $('#quickList').onchange=$('#scope').onchange=adjust;adjust();$('#quickName').focus();
+  $('#quickDate').onchange=$('#quickList').onchange=$('#scope').onchange=adjust;adjust();$('#quickName').focus();
 }
 function listConfig(id){
   const names=listNames(),config=JSON.parse(bridge?.dashboard(id)||'{}');
@@ -134,7 +137,7 @@ function planningAction(a,b,k,x){
     case 'newList':return modal('New list',field('listName','Name','')+btn('makeList','Create','hot'));
     case 'makeList':if(!val('listName'))return toast('Enter a name');planList=val('listName');db.lists=unique([...(db.lists||[]),planList]);save();closeSheet();break;
     case 'quickTask':return quickTask();
-    case 'noDate':$('#quickDate').value='';$('#quickTime').value='';$('#quickTime').parentElement.hidden=true;$('#quickDate').onchange=()=>{$('#quickTime').parentElement.hidden=!!val('scope')||!val('quickDate')};return;
+    case 'noDate':$('#quickDate').value='';$('#quickDate').onchange();return;
     case 'moreTask':case 'quickSave':{
       const scope=val('scope'),d=val('quickDate'),q={...newItem('task',d||today()),name:val('quickName'),details:val('quickDetails'),group:val('quickList')==='new'?val('newGroup'):listNames()[+val('quickList')]||'',scope,time:scope?'':val('quickTime'),star:$('#quickStar').checked,undated:!!scope||!d};
       if(val('quickList')==='new'&&!q.group)return toast('Enter a list name');
