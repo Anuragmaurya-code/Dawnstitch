@@ -103,6 +103,10 @@ public class Widgets extends AppWidgetProvider {
         }
         return "Streak  "+run+(run==1?" day":" days");
     }
+    private static final int[] CELL={R.id.cell0,R.id.cell1,R.id.cell2,R.id.cell3,R.id.cell4,R.id.cell5,R.id.cell6};
+    private static final int[] DOW={R.id.dow0,R.id.dow1,R.id.dow2,R.id.dow3,R.id.dow4,R.id.dow5,R.id.dow6};
+    private static final int[] DOT={R.id.dot0,R.id.dot1,R.id.dot2,R.id.dot3,R.id.dot4,R.id.dot5,R.id.dot6};
+    private static final int[] MARK={R.id.mark0,R.id.mark1,R.id.mark2,R.id.mark3,R.id.mark4,R.id.mark5,R.id.mark6};
     static RemoteViews habitRow(Context c,FeedService.Entry e,String mode,int first){
         LocalDate day=e.day,start=day.minusDays((day.getDayOfWeek().getValue()%7-first+7)%7);
         JSONObject x=e.item;
@@ -140,19 +144,17 @@ public class Widgets extends AppWidgetProvider {
             r.setImageViewBitmap(R.id.chart,grid(x,start,color));
             r.setOnClickFillInIntent(R.id.chart,e.intent("item"));
         }else{
-            r.setViewVisibility(R.id.days,0);r.removeAllViews(R.id.days);
+            r.setViewVisibility(R.id.days,0);
             for(int i=0;i<7;i++){
                 LocalDate d=progress?start.plusDays(i):day.minusDays(6-i);
-                RemoteViews cell=new RemoteViews(c.getPackageName(),R.layout.day);
                 boolean ok=Store.done(x,d);
-                cell.setTextViewText(R.id.dow,d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT,Locale.getDefault()));
-                cell.setTextColor(R.id.dow,d.equals(day)?color:0xffbdbdbd);
-                cell.setTextViewText(R.id.mark,measure?n(Store.value(x,d)):"");
-                cell.setImageViewBitmap(R.id.dot,control(color,ok,false,measure));
-                cell.setTextColor(R.id.mark,ok?0xff101010:Color.WHITE);
-                cell.setContentDescription(R.id.cell,x.optString("name")+" "+d);
-                if(!d.isAfter(day))cell.setOnClickFillInIntent(R.id.cell,e.intent("tick").putExtra("date",d.toString()));
-                r.addView(R.id.days,cell);
+                r.setTextViewText(DOW[i],d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT,Locale.getDefault()));
+                r.setTextColor(DOW[i],d.equals(day)?color:0xffbdbdbd);
+                r.setTextViewText(MARK[i],measure?n(Store.value(x,d)):"");
+                r.setImageViewBitmap(DOT[i],control(color,ok,false,measure));
+                r.setTextColor(MARK[i],ok?0xff101010:Color.WHITE);
+                r.setContentDescription(CELL[i],x.optString("name")+" "+d);
+                r.setOnClickFillInIntent(CELL[i],d.isAfter(day)?e.intent("item"):e.intent("tick").putExtra("date",d.toString()));
             }
         }
         return r;

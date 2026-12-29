@@ -64,7 +64,7 @@ public final class WidgetChecks extends Instrumentation {
     }
     private void click(View v, int index, LocalDate d,double expected)throws Exception{
         if(v.getVisibility()!=View.VISIBLE||v.getWidth()==0||v.getHeight()==0)throw new AssertionError("Hidden widget action");
-        runOnMainSync(()->{if(!v.performClick())throw new AssertionError("No click binding");});
+        runOnMainSync(()->{if(!v.performClick())throw new AssertionError("No click binding on "+v.getResources().getResourceEntryName(v.getId()));});
         for(int i=0;i<60;i++){
             Thread.sleep(100);
             if(Store.value(Store.items(Store.data(c)).get(index),d)==expected)return;
