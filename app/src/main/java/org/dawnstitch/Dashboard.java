@@ -18,6 +18,7 @@ final class Dashboard {
         for(JSONObject x:Store.items(data)){
             boolean habit=Store.habit(x),note="note".equals(x.optString("kind"));
             if(!habit&&!list.isEmpty()&&!list.equals(x.optString("group")))continue;
+            if(!x.optString("scope").isEmpty())continue;
             boolean floating=x.optBoolean("undated");
             LocalDate initial=LocalDate.parse(x.optString("start"));
             LocalDate from=habit?today:initial;
@@ -25,7 +26,7 @@ final class Dashboard {
             if(floating||"once".equals(x.optString("repeat"))&&!habit){
                 if(!floating&&initial.isAfter(to))continue;
                 to=initial;
-            }else if(from.isBefore(today.minusDays(365)))from=today.minusDays(365);
+            }
             if(!x.optString("end").isEmpty()&&to.isAfter(LocalDate.parse(x.optString("end"))))to=LocalDate.parse(x.optString("end"));
             for(LocalDate d=from;!d.isAfter(to);d=d.plusDays(1)){
                 if(!floating&&!Store.due(x,d)||Store.log(x,d).optBoolean("skip"))continue;

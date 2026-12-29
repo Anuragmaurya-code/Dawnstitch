@@ -23,18 +23,26 @@ public final class WidgetChecks extends Instrumentation {
     }
     private void inflate(Class<?> cls,int height){
         runOnMainSync(()->{
-            RemoteViews v=Widgets.render(c,cls,405,height);
-            root=v.apply(c,new FrameLayout(c));
+            FeedService.Rows factory=new FeedService.Rows(c);
+            factory.mode=cls.getSimpleName();
+            factory.onDataSetChanged();
+            RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.schedule);
+            v.setViewVisibility(R.id.feedHeader,View.GONE);
+            RemoteViews.RemoteCollectionItems.Builder rows=new RemoteViews.RemoteCollectionItems.Builder();
+            for(int j=0;j<factory.getCount();j++)rows.addItem(j,factory.getViewAt(j));
+            v.setRemoteAdapter(R.id.feed,rows.build());
+            FeedService.bind(c,405,v);
+            root=v.apply(c,new android.appwidget.AppWidgetHostView(c));
             float density=c.getResources().getDisplayMetrics().density;
             root.measure(View.MeasureSpec.makeMeasureSpec((int)(265*density),View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec((int)(height*density),View.MeasureSpec.EXACTLY));
             root.layout(0,0,root.getMeasuredWidth(),root.getMeasuredHeight());
-            View panel=root.findViewById(R.id.panel);
+            View panel=root;
             if(panel.getHeight()<40*density||panel.getHeight()>root.getHeight())throw new AssertionError("Invalid panel height");
             if(panel.getHeight()!=root.getHeight()||panel.getWidth()!=root.getWidth())throw new AssertionError("Transparent launcher space");
-            LinearLayout content=root.findViewById(R.id.rows);
-            View last=content.getChildAt(content.getChildCount()-1);
-            if(last.getBottom()!=content.getHeight()||last.getHeight()<40*density)throw new AssertionError("Widget rows do not use their allocation");
+            ListView content=root.findViewById(R.id.feed);
+            if(content.getChildCount()==0||content.getHeight()<40*density)throw new AssertionError("Missing collection");
+            if(height==110&&factory.getCount()>1&&!content.canScrollVertically(1))throw new AssertionError("Cannot scroll habits");
             android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(root.getWidth(),panel.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
             root.draw(new android.graphics.Canvas(image));
             try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(c.getExternalFilesDir(null),cls.getSimpleName()+height+".png"))){
@@ -56,7 +64,8 @@ public final class WidgetChecks extends Instrumentation {
           .put(item("Read","task").put("time","").put("color","#b4caff"))
           .put(item("Focus","task").put("color","#a8e6cc"))
           .put(item("Plan tomorrow","task").put("time","21:00").put("color","#ffab89"))
-          .put(item("Older","task").put("repeat","once").put("start",today.minusDays(2).toString()));
+          .put(item("Older","task").put("repeat","once").put("start",today.minusDays(400).toString()))
+          .put(item("Hidden","build").put("agendaVisible",false));
         Store.write(c,new JSONObject().put("settings",new JSONObject()).put("items",items).toString());
         FeedService.Rows factory=new FeedService.Rows(c);
         factory.onDataSetChanged();
@@ -205,7 +214,12 @@ public final class WidgetChecks extends Instrumentation {
                 if(!"Streak  2 days".equals(label))throw new AssertionError("Wrong backfill streak: "+label);
                 inflate(type,64);
             }
-            if(Widgets.TYPES.length!=5)throw new AssertionError("Unexpected widget count");
+            if(Widgets.TYPES.length!=6)throw new AssertionError("Unexpected widget count");
+            JSONObject ref=item("Weekly","task").put("scope","Week").put("group","Home").put("undated",true).put("repeat","once");
+            Store.write(c,data.put("items",new JSONArray().put(ref).put(item("Other","task"))).toString());
+            if(Clock.weekly(data,today).size()!=1||FeedService.tasks(Store.items(data),today,"Home",false).size()!=1||Store.due(ref,today))throw new AssertionError("Weekly reference leaked");
+            ref.getJSONObject("logs").put(today.toString(),new JSONObject().put("skip",true));
+            if(!Clock.weekly(data,today).isEmpty()||!FeedService.tasks(Store.items(data),today,"Home",false).isEmpty())throw new AssertionError("Skipped task still pending");
             checkFeed();
             dashboardAndAlarms();
             result.putString("stream","WIDGET_CHECKS_PASSED");

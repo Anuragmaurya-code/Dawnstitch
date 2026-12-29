@@ -1,5 +1,5 @@
 'use strict';
-let horizon='Week',order='Date',planList='',starsOnly=false;
+let horizon='Day',order='Date',planList='',starsOnly=false;
 const listNames=()=>unique([...(db.lists||[]),...active().filter(x=>!habit(x)).map(x=>x.group)]);
 const refused=(x,k)=>!!log(x,k).skip;
 function limits(k,span){
@@ -10,53 +10,77 @@ function limits(k,span){
   const n=span==='Year'?12:span==='Quarter'?3:1;
   return [dayKey(new Date(y,start,1,12)),dayKey(new Date(y,start+n,0,12))];
 }
-function planner(){
-  const [a,b]=limits(day,horizon),names=listNames();
-  const items=active().filter(x=>!habit(x)&&(!planList||planList===x.group)&&(!starsOnly||x.star)&&[x.name,x.details,x.group].join(' ').toLowerCase().includes(search.toLowerCase()));
-  let rows=[],closed=[],later=[],missed=[],skipped=[];
-  for(const x of items){
-    if(x.undated){
-      (refused(x,x.start)?skipped:done(x,x.start)?closed:later).push([x,x.start]);continue;
-    }
-    const begin=x.start>a?x.start:a,end=x.end&&x.end<b?x.end:b;
-    for(let k=begin;k<=end;k=add(k,1)){
-      if(!due(x,k))continue;
-      (refused(x,k)?skipped:done(x,k)?closed:k<today()?missed:rows).push([x,k]);
-      if(x.repeat==='once')break;
-    }
-  }
-  function section(label,arr,hide=false,warning=false){
-    if(!arr.length)return '';
-    if(order!=='Manual')arr.sort(([x,k],[y,l])=>order==='Name'?x.name.localeCompare(y.name):order==='Starred'&&!!x.star!==!!y.star?Number(!!y.star)-Number(!!x.star):(k+x.time).localeCompare(l+y.time));
-    return `<details class="bucket ${warning?'late':''}" ${hide?'':'open'}><summary>${label} · ${arr.length}</summary>${arr.map(([x,k])=>`<div class="lineTask"><small>${x.undated?'No date':dow(k)+' · '+fmt(k)} ${x.star?' ★':''}</small>${taskRow(x,k)}${order==='Manual'?btn('shift:'+x.id+':up','↑','chip')+btn('shift:'+x.id+':down','↓','chip'):''}</div>`).join('')}</details>`;
-  }
-  return `<div class="scroll periods">${['Day','Week','Month','Quarter','Year'].map(s=>btn('span:'+s,s,'chip '+(s===horizon?'selected':'ghost'))).join('')}</div>
-  <div class="row">${icon('periodBack','left','Previous period')+btn('today',fmt(a,{day:'numeric',month:'short',year:'numeric'})+(a===b?'':' – '+fmt(b)),'bare grow')+icon('periodNext','right','Next period')}</div>
-  <div class="scroll periods">${btn('starOnly','★','chip '+(starsOnly?'selected':''))+btn('listAll','All lists','chip '+(!planList?'selected':''))+names.map((n,i)=>btn('chooseList:'+i,esc(n),'chip '+(n===planList?'selected':''))).join('')+btn('newList','+ New list','chip ghost')}</div>
-  <div class="row">${btn('quickTask','+ Add task','hot grow')+btn('sort','Sort · '+order,'chip')+btn('ics','Import','chip')}</div>
-  ${section('Overdue',missed,false,true)+section('Unscheduled',later,false,true)+section('Planned',rows)+section('Completed',closed,true)+section('Won’t do',skipped,true)||'<p class="muted">No tasks here yet.</p>'}`;
+const periods=['Day','Week','Month','Quarter','Year','Lists'];
+function pendingRows(){
+  return active().filter(x=>x.kind==='task').flatMap(x=>(x.undated?[x.start]:taskDates(x)).filter(k=>!done(x,k)&&!refused(x,k)).map(k=>[x,k]));
 }
-function quickTask(){
-  modal('New task',field('quickName','Title','','text','maxlength="160" placeholder="What needs doing?"')+area('quickDetails','Details','')+field('quickList','List',planList)+field('quickDate','Date · optional',day,'date')+btn('noDate','No date','chip')+field('quickTime','Time · optional','','time')+toggle('quickStar','Starred',false)+btn('moreTask','Repeat, reminders and subtasks')+btn('quickSave','Save','hot'));
-  $('#quickName').focus();
+function periodText(x,k){
+  return x.scope?x.scope+' of '+fmt(limits(k,x.scope)[0],{month:'short',day:'numeric',year:'numeric'}):x.undated?'No date':(k===today()?'Today':fmt(k,{month:'short',day:'numeric',year:'numeric'}))+(x.time?' · '+x.time:'');
+}
+function planner(pending=false){
+  const [a,b]=limits(day,horizon),names=listNames(),all=horizon==='Lists',daily=horizon==='Day';
+  const matches=x=>[x.name,x.details,x.group,...x.steps].join(' ').toLowerCase().includes(search.toLowerCase());
+  const buckets=new Map();
+  function put(label,x,k){
+    if(!buckets.has(label))buckets.set(label,[]);
+    buckets.get(label).push([x,k]);
+  }
+  if(pending){
+    for(const [x,k] of pendingRows())if(matches(x))put(x.scope?'Reference':x.undated?'No date':k<today()?'Overdue':k===today()?'Today':'Upcoming',x,k);
+  }else for(const x of active()){
+    if(x.kind!=='task'||planList&&planList!==x.group||starsOnly&&!x.star||!matches(x))continue;
+    if(!all&&(daily?x.scope: x.scope!==horizon||x.start<a||x.start>b))continue;
+    const keys=x.undated?[x.start]:all?taskDates(x):due(x,day)?[day]:[];
+    for(const k of keys)put(refused(x,k)?'Won’t do':done(x,k)?'Completed':!x.undated&&k<today()?'Overdue':'Open',x,k);
+  }
+  function section(label){
+    const rows=buckets.get(label);if(!rows)return '';
+    if(order!=='Manual')rows.sort(([x,k],[y,l])=>order==='Name'?x.name.localeCompare(y.name):order==='Starred'&&!!x.star!==!!y.star?Number(!!y.star)-Number(!!x.star):(k+x.time).localeCompare(l+y.time));
+    const closed=['Completed','Won’t do'].includes(label);
+    return `<details class="bucket clean ${label==='Overdue'?'late':''}" ${closed?'':'open'}><summary>${label==='Open'?esc(planList|| (all?'All lists':daily?'Day to day':horizon+' plan')):label} (${rows.length})</summary>${rows.map(([x,k])=>`<div class="row taskline" style="--c:var(--accent)">${tick(x,k,'circle')}${btn('openTask:'+x.id+':'+k,`<strong>${esc(x.name)}</strong>${x.details?'<small>'+esc(x.details.slice(0,120))+'</small>':''}<small class="stamp">${esc([periodText(x,k),pending||!planList?x.group:''].filter(Boolean).join(' · '))}</small>`,'bare grow left taskcopy')}${btn('starTask:'+x.id,x.star?'★':'☆','bare fav '+(x.star?'on':''),'Star '+x.name)}${order==='Manual'&&!pending?btn('shift:'+x.id+':up','↑','bare')+btn('shift:'+x.id+':down','↓','bare'):''}</div>`).join('')}</details>`;
+  }
+  const body=['Overdue','Today','No date','Reference','Open','Upcoming','Completed','Won’t do'].map(section).join('');
+  if(pending)return body||'<p class="muted">No pending tasks found.</p>';
+  return `<div class="scroll liststrip">${btn('listAll','All lists',!planList?'on':'bare')+names.map((n,i)=>btn('chooseList:'+i,esc(n),n===planList?'on':'bare')).join('')+btn('newList','＋ New list','bare')}</div>
+  <div class="row periodnav">${btn('periodMenu',horizon+' ▾','bare')}${all?'<span class="grow"></span>':btn('periodBack',svg('left'),'bare','Previous')+btn('today',fmt(a)+(a===b?'':' – '+fmt(b))+' · '+b.slice(0,4),'bare grow')+btn('periodNext',svg('right'),'bare','Next')}${btn('options','⋮','bare','List options')}</div>
+  ${starsOnly?btn('starOnly','★ Starred only ×','chip'):''}${!daily&&!all?'<small>Reference only · Choose Schedule on a task to put it on your calendar.</small>':''}
+  ${body||'<section class="emptyPlan"><h3>No tasks here yet</h3><p>Tap + to add one.</p></section>'}`;
+}
+function quickTask(list){
+  const scope=taskView==='Planner'&&!['Day','Lists'].includes(horizon)&&list===undefined?horizon:'';
+  modal('New task',field('quickName','Title','','text','maxlength="160" placeholder="What needs doing?"')+
+   field('quickList','List',list??(taskView==='Planner'?planList:''))+
+   select('scope','Plan',scope,{ '':'Day to day',Week:'Week plan',Month:'Month plan',Quarter:'Quarter plan',Year:'Year plan'})+
+   field('quickDate','Date or day in period',day,'date')+'<div id="timing" class="row">'+btn('noDate','No date','chip')+field('quickTime','Time · optional','','time')+'</div>'+
+   '<details><summary>Details and priority</summary>'+area('quickDetails','Details','')+toggle('quickStar','Starred',false)+'</details>'+btn('moreTask','More options','bare')+btn('quickSave','Save','hot'));
+  const adjust=()=>{$('#timing').hidden=!!val('scope');if(val('scope')&&!val('quickDate'))$('#quickDate').value=day};
+  $('#scope').onchange=adjust;adjust();$('#quickName').focus();
+}
+function listConfig(id){
+  const names=listNames(),config=JSON.parse(bridge?.dashboard(id)||'{}');
+  modal('Widget list',select('filterList','Show',String(names.indexOf(config.list)),Object.fromEntries([['-1','All lists'],...names.map((n,i)=>[String(i),n])]))+btn('pickList','Save','hot'));
+  sheet.querySelector('[data-a=pickList]').onclick=()=>{bridge?.setDashboard(id,JSON.stringify({list:names[+val('filterList')]||''}));closeSheet()};
 }
 function taskInfo(x,k){
   if(!x)return;
   const skip=refused(x,k);
-  modal(x.name,`<small>${x.undated?'Unscheduled':fmt(k,{dateStyle:'full'})} ${esc(x.time)} · ${esc(x.group||'Tasks')}</small><div class="notes">${esc(x.details)}</div>`+
+  modal(x.name,`<small>${periodText(x,k)} ${esc(x.time)} · ${esc(x.group||'Tasks')}</small><div class="notes">${esc(x.details)}</div>`+
    (x.steps||[]).map((s,i)=>btn('step:'+x.id+':'+k+':'+i,((log(x,k).checks||[]).includes(s)?'☑ ':'☐ ')+esc(s),'left')).join('')+
    (x.kind==='note'?'':btn('tick:'+x.id+':'+k,done(x,k)?'Undo completion':'Complete','hot')+btn((skip?'reopen:':'refuse:')+x.id+':'+k,skip?'Reopen':'Won’t do'))+
-   `<div class="wrap">${btn('edit:'+x.id,'✎ Edit')+btn('moveDate:'+x.id+':'+k,'Reschedule')+btn('duplicate:'+x.id,'Duplicate')+btn('delete:'+x.id,'Delete','danger')}</div>`+
+   `<div class="wrap">${btn('edit:'+x.id,'✎ Edit')+btn('moveDate:'+x.id+':'+k,x.scope?'Schedule':'Reschedule')+btn('duplicate:'+x.id,'Duplicate')+btn('delete:'+x.id,'Delete','danger')}</div>`+
    (x.repeat!=='once'?'<small>Completion and rescheduling apply to this occurrence. Edit and Delete affect the series.</small>':''));
 }
 function planningAction(a,b,k,x){
   switch(a){
     case 'openTask':return taskInfo(x,k);
-    case 'span':horizon=b;break;
+    case 'periodMenu':return modal('Choose a plan',periods.map(n=>btn('span:'+n,n==='Lists'?'Across all dates':n,n===horizon?'hot':'')).join(''));
+    case 'options':return modal('List options',btn('starOnly','★ Starred only')+btn('sort','Sort · '+order)+btn('ics','Import Calendar or Tasks')+btn('view:All Tasks','Task history'));
+    case 'starTask':x.star=!x.star;save();break;
+    case 'span':closeSheet();horizon=b;break;
     case 'periodBack':day=add(limits(day,horizon)[0],-1);break;
     case 'periodNext':day=add(limits(day,horizon)[1],1);break;
-    case 'starOnly':starsOnly=!starsOnly;break;
-    case 'sort':order=['Date','Name','Starred','Manual'][(['Date','Name','Starred','Manual'].indexOf(order)+1)%4];break;
+    case 'starOnly':closeSheet();starsOnly=!starsOnly;break;
+    case 'sort':closeSheet();order=['Date','Name','Starred','Manual'][(['Date','Name','Starred','Manual'].indexOf(order)+1)%4];break;
     case 'shift':{
       const i=db.items.indexOf(x),dir=k==='up'?-1:1;
       let j=i+dir;
@@ -70,12 +94,12 @@ function planningAction(a,b,k,x){
     case 'quickTask':return quickTask();
     case 'noDate':$('#quickDate').value='';$('#quickTime').value='';return;
     case 'moreTask':case 'quickSave':{
-      const d=val('quickDate'),q={...newItem('task',d||today()),name:val('quickName'),details:val('quickDetails'),group:val('quickList'),time:val('quickTime'),star:$('#quickStar').checked,undated:!d};
-      if(!d&&q.time)return toast('Choose a date for this time');
+      const scope=val('scope'),d=val('quickDate'),q={...newItem('task',d||today()),name:val('quickName'),details:val('quickDetails'),group:val('quickList'),scope,time:scope?'':val('quickTime'),star:$('#quickStar').checked,undated:!!scope||!d};
+      if(scope&&!d)return toast('Choose a day in the period');if(!d&&q.time)return toast('Choose a date for this time');
       if(a==='moreTask')return editor(q);
       if(!q.name)return toast('Enter a title');
       db.items.push(q);if(!save())return;
-      if(q.time)bridge?.notifications();closeSheet();day=q.start;tab='tasks';taskView='Planner';planList=q.group;starsOnly=false;search='';break;
+      horizon=scope||"Day";if(q.time||scope==="Week")bridge?.notifications();closeSheet();day=q.start;tab='tasks';taskView='Planner';planList=q.group;starsOnly=false;search='';break;
     }
     case 'refuse':change(x,k,0);x.logs[k].skip=true;if(save()){closeSheet();toast('Moved to Won’t do')}break;
     case 'reopen':change(x,k,0);if(save())closeSheet();break;
@@ -91,7 +115,7 @@ function planningAction(a,b,k,x){
         x.excluded=unique([...(x.excluded||[]),k]);
       }
       if(x.logs[k]){const l=x.logs[k];delete x.logs[k];y.logs[d]=l}
-      y.start=d;y.undated=false;y.time=val('moveTime');if(save()){day=d;closeSheet()}break;
+      y.start=d;y.scope='';y.undated=false;y.time=val('moveTime');if(save()){day=d;horizon='Day';closeSheet();if(y.time)bridge?.notifications()}break;
     }
     case 'snapList':return modal('Daily backups',JSON.parse(bridge?.snapshots()||'[]').map((t,i)=>t?btn('useSnap:'+i,new Date(t).toLocaleString()):'').join('')||'No snapshots yet.');
     case 'useSnap':return received('restore',bridge.backup(+b));
@@ -104,9 +128,9 @@ function installWheel(id){
   const input=$('#'+id);
   (id==='color'?input.closest('.row'):input.parentElement.closest('.grid')).insertAdjacentHTML('afterend',`<details class="wheel"><summary>Colour wheel · RGB</summary><div class="disk"><i></i></div><label>Brightness<input class="lightness" type="range" min="0" max="100" value="100"></label><div class="row rgb">${['R','G','B'].map(v=>`<label>${v}<input type="number" min="0" max="255"></label>`).join('')}</div><label>HEX<input class="hex" maxlength="7"></label></details>`);
   const box=(id==='color'?input.closest('.row'):input.parentElement.closest('.grid')).nextElementSibling,disk=box.querySelector('.disk'),light=box.querySelector('.lightness'),hex=box.querySelector('.hex'),rgb=[...box.querySelectorAll('.rgb input')];
-  let h=0,s=0;
+  input.parentElement.hidden=true;let h=0,s=0;
   function sync(){
-    const [r,g,b]=input.value.slice(1).match(/../g).map((n,i)=>rgb[i].value=parseInt(n,16));
+    box.style.setProperty('--sample',input.value);const [r,g,b]=input.value.slice(1).match(/../g).map((n,i)=>rgb[i].value=parseInt(n,16));
     const v=Math.max(r,g,b),d=v-Math.min(r,g,b);
     if(d)h=((v===r?(g-b)/d:v===g?2+(b-r)/d:4+(r-g)/d)+6)%6;
     if(v)s=d/v;
@@ -154,4 +178,3 @@ document.addEventListener('pointerdown',event=>{
 document.addEventListener('pointermove',event=>{if(Math.hypot(event.clientX-pressX,event.clientY-pressY)>10)clearTimeout(longPress)});
 for(const ev of ['pointercancel','pointerup'])document.addEventListener(ev,()=>clearTimeout(longPress));
 document.addEventListener('click',event=>{if(blockTap&&pressTarget?.contains(event.target)){event.stopImmediatePropagation();blockTap=false}},true);
-

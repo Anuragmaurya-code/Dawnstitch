@@ -15,7 +15,8 @@ public class Widgets extends AppWidgetProvider {
     public static class Agenda extends Widgets {}
     public static class Progress extends Widgets {}
     public static class History extends Widgets {}
-    static final Class<?>[] TYPES={Dashboard.class,Habits.class,Agenda.class,Progress.class,History.class};
+    public static class Lists extends Widgets {}
+    static final Class<?>[] TYPES={Lists.class,Dashboard.class,Habits.class,Agenda.class,Progress.class,History.class};
     @Override public void onDeleted(Context c,int[] ids){
         android.content.SharedPreferences.Editor e=Store.prefs(c).edit();
         for(int id:ids)e.remove("page"+id).remove("dashboard"+id).remove("expanded"+id);
@@ -38,35 +39,10 @@ public class Widgets extends AppWidgetProvider {
     @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,android.os.Bundle options){
         update(c,m,getClass(),id);
     }
-    @Override public void onReceive(Context c,Intent intent){
-        String a=intent.getAction();
-        if(a==null||!a.startsWith("org.dawnstitch.widget.")){super.onReceive(c,intent);return;}
-        int id=intent.getIntExtra("widget",-1);
-        String key="page"+id;
-        if(intent.getBooleanExtra("next",false)){
-            Store.prefs(c).edit().putInt(key,Store.prefs(c).getInt(key,0)+1).apply();
-        }else if(intent.getStringExtra("issued").equals(LocalDate.now().toString())){
-            try{Store.tick(c,intent.getStringExtra("item"),intent.getStringExtra("date"),intent.getIntExtra("dir",1));}
-            catch(JSONException ignored){}
-        }
-        Store.refresh(c);
-    }
-    static PendingIntent action(Context c,Class<?> cls,int id,String item,LocalDate day,int sign){
-        String now=LocalDate.now().toString();
-        Intent i=new Intent(c,cls).setAction("org.dawnstitch.widget."+id+"."+item+"."+day+"."+sign+"."+now)
-            .putExtra("next",item.isEmpty()).putExtra("item",item).putExtra("widget",id)
-            .putExtra("date",day.toString()).putExtra("dir",sign).putExtra("issued",now)
-            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
-        return PendingIntent.getBroadcast(c,id,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-    }
     static String n(double v){return v==(long)v?Long.toString((long)v):Double.toString(v);}
     static void update(Context c,AppWidgetManager m,Class<?> cls,int id){
-        if(cls==Agenda.class||cls==Dashboard.class){FeedService.update(c,m,id,cls==Dashboard.class);return;}
-        android.os.Bundle options=m.getAppWidgetOptions(id);
-        int min=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,150);
-        int h=c.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            ?min:options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,min);
-        m.updateAppWidget(id,render(c,cls,id,h));
+        m.updateAppWidget(id,FeedService.panel(c,id,cls.getSimpleName()));
+        m.notifyAppWidgetViewDataChanged(id,R.id.feed);
     }
     // Use a fixed-ratio bitmap for each state so hosts cannot stretch circles into bars.
     static Bitmap control(int color,boolean checked,boolean round,boolean number){
@@ -127,104 +103,58 @@ public class Widgets extends AppWidgetProvider {
         }
         return "Streak  "+run+(run==1?" day":" days");
     }
-    static RemoteViews render(Context c,Class<?> cls,int id,int h){
-        RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
-        PendingIntent open=PendingIntent.getActivity(c,0,new Intent(c,Main.class),PendingIntent.FLAG_IMMUTABLE);
-        LocalDate day=LocalDate.now();
-        boolean progress=cls==Progress.class,history=cls==History.class;
-        v.setTextViewText(R.id.title,progress?"Habit progress":history?"Habit card":"All habits");
-        v.setOnClickPendingIntent(R.id.title,open);
-        v.removeAllViews(R.id.rows);
-        JSONObject db=Store.data(c);
-        List<JSONObject> list=new ArrayList<>();
-        if(!Store.locked(c))for(JSONObject x:Store.items(db)){
-            if(!Store.due(x,day))continue;
-            if(!Store.habit(x))continue;
-            if(progress&&!x.optString("kind").equals("measure"))continue;
-            list.add(x);
+    static RemoteViews habitRow(Context c,FeedService.Entry e,String mode,int first){
+        LocalDate day=e.day,start=day.minusDays((day.getDayOfWeek().getValue()%7-first+7)%7);
+        JSONObject x=e.item;
+        boolean progress=mode.equals("Progress"),history=mode.equals("History");
+        String kind=x.optString("kind"),unit=x.optString("unit");
+        int color=Color.parseColor(x.optString("color"));
+        boolean measure="measure".equals(kind),note="note".equals(kind),hit=Store.done(x,day);
+        RemoteViews r=new RemoteViews(c.getPackageName(),R.layout.habit_entry);
+        String name=displayName(x);
+        r.setTextViewText(R.id.label,x.optString("icon")+"  "+name);
+        r.setInt(R.id.tile,"setBackgroundColor",Color.TRANSPARENT);
+        String summary=streak(x,day,start);
+        if(measure){
+            double total=0;
+            for(int i=0;i<7;i++)total+=Store.value(x,start.plusDays(i));
+            summary=progress?"Week   "+n(Math.round(total*1000)/1000.0)+" "+unit:n(Store.value(x,day))+" / "+n(x.optDouble("goal"))+" "+unit;
         }
-        boolean compact=history||progress||h<155;
-        boolean shortRow=h<105;
-        int count=history||progress?1:Math.max(1,Math.min(7,(h-(compact?10:48))/(shortRow?59:105)));
+        r.setTextViewText(R.id.sub,summary);
+        r.setTextColor(R.id.sub,color);
+        r.setOnClickFillInIntent(R.id.info,e.intent("item"));
+        r.setViewVisibility(R.id.action,note?8:0);
+        r.setImageViewBitmap(R.id.button,control(color,hit,false,measure));
+        r.setTextViewText(R.id.increment,measure?"+"+n(x.optDouble("step")):"");
+        r.setContentDescription(R.id.action,(measure?"Add to ":hit?"Undo ":"Complete ")+x.optString("name"));
+        r.setTextColor(R.id.increment,hit?0xff101010:color);
 
-        if(compact&&(!list.isEmpty()||h<110)){
-            v.setViewVisibility(R.id.heading,8);
-            v.setViewPadding(R.id.panel,3,2,3,2);
-
+        r.setOnClickFillInIntent(R.id.action,e.intent("tick"));
+        if(measure){
+            r.setViewVisibility(R.id.undo,0);
+            r.setContentDescription(R.id.undo,"Subtract from "+x.optString("name"));
+            r.setOnClickFillInIntent(R.id.undo,e.intent("subtract"));
         }
-        int pages=(list.size()+count-1)/count,page=pages==0?0:Store.prefs(c).getInt("page"+id,0)%pages;
-        v.setTextViewText(R.id.next,pages>1?(page+1)+"/"+pages+" ›":day.getDayOfMonth()+" "+day.getMonth().getDisplayName(java.time.format.TextStyle.SHORT,Locale.getDefault()));
-        v.setOnClickPendingIntent(R.id.next,pages>1?action(c,cls,id,"",day,1):open);
-        if(list.isEmpty()){
-            RemoteViews r=new RemoteViews(c.getPackageName(),R.layout.row);
-            r.setTextViewText(R.id.label,Store.locked(c)?"Unlock Dawnstitch":progress?"Add a measured goal":"Add a habit");
-            r.setTextViewText(R.id.sub,"Open Dawnstitch");
-            r.setViewVisibility(R.id.action,8);
-            r.setOnClickPendingIntent(R.id.info,open);
-            v.addView(R.id.rows,r);return v;
+        if(history){
+            r.setViewVisibility(R.id.chart,0);
+            r.setImageViewBitmap(R.id.chart,grid(x,start,color));
+            r.setOnClickFillInIntent(R.id.chart,e.intent("item"));
+        }else{
+            r.setViewVisibility(R.id.days,0);r.removeAllViews(R.id.days);
+            for(int i=0;i<7;i++){
+                LocalDate d=progress?start.plusDays(i):day.minusDays(6-i);
+                RemoteViews cell=new RemoteViews(c.getPackageName(),R.layout.day);
+                boolean ok=Store.done(x,d);
+                cell.setTextViewText(R.id.dow,d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT,Locale.getDefault()));
+                cell.setTextColor(R.id.dow,d.equals(day)?color:0xffbdbdbd);
+                cell.setTextViewText(R.id.mark,measure?n(Store.value(x,d)):"");
+                cell.setImageViewBitmap(R.id.dot,control(color,ok,false,measure));
+                cell.setTextColor(R.id.mark,ok?0xff101010:Color.WHITE);
+                cell.setContentDescription(R.id.cell,x.optString("name")+" "+d);
+                if(!d.isAfter(day))cell.setOnClickFillInIntent(R.id.cell,e.intent("tick").putExtra("date",d.toString()));
+                r.addView(R.id.days,cell);
+            }
         }
-        int first=db.optJSONObject("settings").optInt("first",1);
-        LocalDate start=day.minusDays((day.getDayOfWeek().getValue()%7-first+7)%7);
-        for(int j=page*count;j<Math.min(list.size(),(page+1)*count);j++){
-            JSONObject x=list.get(j);
-            String item=x.optString("id"),kind=x.optString("kind"),unit=x.optString("unit");
-            int color=Color.parseColor(x.optString("color"));
-            boolean measure="measure".equals(kind),note="note".equals(kind),hit=Store.done(x,day);
-            RemoteViews r=new RemoteViews(c.getPackageName(),R.layout.row);
-            String name=displayName(x);
-            r.setTextViewText(R.id.label,x.optString("icon")+"  "+name);
-            if(compact)r.setInt(R.id.tile,"setBackgroundColor",Color.TRANSPARENT);
-            if(h<125){
-                int pad=(int)(2*c.getResources().getDisplayMetrics().density);
-                r.setViewPadding(R.id.tile,3*pad,pad,3*pad,pad);
-            }
-            String summary=streak(x,day,start);
-            if(measure){
-                double total=0;
-                for(int i=0;i<7;i++)total+=Store.value(x,start.plusDays(i));
-                summary=progress?"Week   "+n(Math.round(total*1000)/1000.0)+" "+unit:n(Store.value(x,day))+" / "+n(x.optDouble("goal"))+" "+unit;
-            }
-            r.setTextViewText(R.id.sub,summary);
-            r.setTextColor(R.id.sub,color);
-            r.setOnClickPendingIntent(R.id.info,open);
-            r.setViewVisibility(R.id.action,note?8:0);
-            r.setImageViewBitmap(R.id.button,control(color,hit,false,measure));
-            r.setTextViewText(R.id.increment,measure?"+"+n(x.optDouble("step")):"");
-            r.setContentDescription(R.id.action,(measure?"Add to ":hit?"Undo ":"Complete ")+x.optString("name"));
-            r.setTextColor(R.id.increment,hit?0xff101010:color);
-
-            r.setOnClickPendingIntent(R.id.action,action(c,cls,id,item,day,1));
-            if(measure){
-                r.setViewVisibility(R.id.undo,0);
-                r.setContentDescription(R.id.undo,"Subtract from "+x.optString("name"));
-                r.setOnClickPendingIntent(R.id.undo,action(c,cls,id,item,day,-1));
-            }
-            if(compact&&pages>1){
-                r.setOnClickPendingIntent(R.id.info,action(c,cls,id,"",day,1));
-                r.setTextViewText(R.id.sub,summary+"   ·   "+(page+1)+"/"+pages+" ›");
-            }
-            if(history&&h>=105){
-                r.setViewVisibility(R.id.chart,0);
-                r.setImageViewBitmap(R.id.chart,grid(x,start,color));
-                r.setOnClickPendingIntent(R.id.chart,open);
-            }else if(!shortRow){
-                r.setViewVisibility(R.id.days,0);r.removeAllViews(R.id.days);
-                for(int i=0;i<7;i++){
-                    LocalDate d=progress?start.plusDays(i):day.minusDays(6-i);
-                    RemoteViews cell=new RemoteViews(c.getPackageName(),R.layout.day);
-                    boolean ok=Store.done(x,d);
-                    cell.setTextViewText(R.id.dow,d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT,Locale.getDefault()));
-                    cell.setTextColor(R.id.dow,d.equals(day)?color:0xffbdbdbd);
-                    cell.setTextViewText(R.id.mark,measure?n(Store.value(x,d)):"");
-                    cell.setImageViewBitmap(R.id.dot,control(color,ok,false,measure));
-                    cell.setTextColor(R.id.mark,ok?0xff101010:Color.WHITE);
-                    cell.setContentDescription(R.id.cell,x.optString("name")+" "+d);
-                    if(!d.isAfter(day))cell.setOnClickPendingIntent(R.id.cell,action(c,cls,id,item,d,1));
-                    r.addView(R.id.days,cell);
-                }
-            }
-            v.addView(R.id.rows,r);
-        }
-        return v;
+        return r;
     }
 }

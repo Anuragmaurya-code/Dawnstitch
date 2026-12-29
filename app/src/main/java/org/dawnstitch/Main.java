@@ -62,7 +62,7 @@ public final class Main extends Activity {
     }
     private void widgetRoute(Intent i){
         String route=i.getStringExtra("route");
-        if(!"dashboard".equals(route)&&!"plan".equals(route)&&!"add".equals(route)&&!"pending".equals(route)&&!"item".equals(route))return;
+        if(!"weekly".equals(route)&&!"lists".equals(route)&&!"listAdd".equals(route)&&!"dashboard".equals(route)&&!"plan".equals(route)&&!"add".equals(route)&&!"pending".equals(route)&&!"item".equals(route))return;
         pending="widgetOpen("+JSONObject.quote(route)+","+JSONObject.quote(i.getStringExtra("date"))+","+JSONObject.quote(i.getStringExtra("item"))+")";
     }
     private void show(){
@@ -99,6 +99,10 @@ public final class Main extends Activity {
     @Override protected void onStop(){
         if(Store.locked(this)){unlocked=false;web.setVisibility(View.INVISIBLE);}
         super.onStop();
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] names,int[] grants){
+        super.onRequestPermissionsResult(request,names,grants);
+        Clock.updateWeek(this,java.time.LocalDate.now());
     }
     @Override public void onBackPressed(){if(loaded&&unlocked)js("back()");else finish();}
     @Override protected void onDestroy(){
@@ -206,7 +210,7 @@ public final class Main extends Activity {
                 if(lock)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 getSystemService(NotificationManager.class).cancelAll();
-                Widgets.refresh(this);
+                Store.refresh(this);
                 if(loaded)js("closeSheet()");
                 message(lock?"Device lock enabled":"Device lock disabled");
             }

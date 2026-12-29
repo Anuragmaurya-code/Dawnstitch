@@ -224,3 +224,25 @@ summary{cursor:pointer;min-height:32px;line-height:32px;font-weight:600}
 .notes{white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto}
 .periods button{min-height:39px;font-size:13px;flex:none}
 
+.liststrip{border-bottom:1px solid var(--line);gap:12px}
+.liststrip button,.periodnav button,.fav{padding:6px;background:none;color:var(--muted);font-size:14px;border-radius:0}
+.liststrip .on,.fav.on{color:var(--accent)}
+.liststrip .on{border-bottom:3px solid currentColor}
+.periodnav{gap:1px}.periodnav button{font-size:13px;color:var(--text);min-width:32px}
+.periodnav svg{width:17px}.periodnav button:first-child{color:var(--accent)}
+.clean{border-radius:21px;padding:12px 16px}
+.clean summary,dialog details summary{padding-block:9px;cursor:pointer}
+.clean summary{font-weight:600}
+.taskline{gap:10px;padding:10px 0}
+.taskline+.taskline{border-top:1px solid var(--line)}
+.taskline .taskcopy{display:block;min-width:0;text-align:left;padding:0;overflow-wrap:anywhere}
+.taskcopy strong{font-weight:500}
+.taskcopy small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-top:4px}
+.taskcopy .stamp{color:var(--muted);font-size:12px}
+.taskline .fav{font-size:23px;min-width:34px}
+.late summary,.late .stamp,button.late{color:#ff727e}
+.emptyPlan{text-align:center;padding:60px 8px;background:var(--panel);border-radius:22px}
+.emptyPlan p{color:var(--muted);margin-top:8px}
+.wheel summary:after{content:'';float:right;background:var(--sample);height:22px;width:22px;border-radius:50%;border:1px solid var(--muted)}
+#timing label{flex:1}
+

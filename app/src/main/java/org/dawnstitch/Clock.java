@@ -52,9 +52,36 @@ public class Clock extends BroadcastReceiver {
         }
         return list;
     }
+    static List<String> weekly(JSONObject data,LocalDate day){
+        List<String> names=new ArrayList<>();
+        JSONObject settings=data.optJSONObject("settings");
+        if(settings==null||!settings.optBoolean("weekPin",true))return names;
+        LocalDate start=day.minusDays((day.getDayOfWeek().getValue()%7+7-settings.optInt("first",1))%7);
+        for(JSONObject x:Store.items(data)){
+            if(!"task".equals(x.optString("kind"))||!"Week".equals(x.optString("scope")))continue;
+            LocalDate d=LocalDate.parse(x.optString("start"));
+            if(!d.isBefore(start)&&d.isBefore(start.plusDays(7))&&!Store.done(x,d)&&!Store.log(x,d).optBoolean("skip"))
+                names.add(x.optString("name"));
+        }
+        return names;
+    }
+    static void updateWeek(Context c,LocalDate day){
+        NotificationManager n=c.getSystemService(NotificationManager.class);
+        List<String> names=weekly(Store.data(c),day);
+        if(names.isEmpty()||!n.areNotificationsEnabled()){n.cancel("week",1);return;}
+        n.createNotificationChannel(new NotificationChannel("week","Weekly plan",NotificationManager.IMPORTANCE_LOW));
+        String body=Store.locked(c)?"Unlock to see your plan":String.join(" · ",names.subList(0,Math.min(names.size(),8)));
+        Notification notice=new Notification.Builder(c,"week").setSmallIcon(R.drawable.sun)
+            .setContentTitle("This week · "+names.size()+" unfinished").setContentText(body)
+            .setStyle(new Notification.BigTextStyle().bigText(body))
+            .setContentIntent(FeedService.link(c,0,"weekly")).setOngoing(true).setOnlyAlertOnce(true)
+            .setVisibility(Notification.VISIBILITY_PRIVATE).build();
+        try{n.notify("week",1,notice);}catch(SecurityException ignored){}
+    }
     static synchronized void schedule(Context c){
         long now=System.currentTimeMillis();
         LocalDate day=LocalDate.now();
+        updateWeek(c,day);
         // Never let launching the app or a widget refresh replace an overdue alarm.
         long prior=Store.prefs(c).getLong("nextAlarm",now+1);
         if(prior<=now)deliver(c,prior,now);

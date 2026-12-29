@@ -17,33 +17,71 @@ public final class FeedService extends RemoteViewsService {
         Intent i=new Intent(c,Main.class).setAction("org.dawnstitch."+route).putExtra("route",route).putExtra("item",String.valueOf(id));
         return PendingIntent.getActivity(c,id,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
     }
-    static RemoteViews panel(Context c,int id,boolean dash){
+    static RemoteViews panel(Context c,int id,String mode){
+        boolean dash=mode.equals("Dashboard"),list=mode.equals("Lists"),habits=!dash&&!list&&!mode.equals("Agenda");
         RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.schedule);
         boolean lock=Store.locked(c);
         v.setTextViewText(R.id.dateTitle,(dash?"☰  ":"")+LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d")));
-        v.setOnClickPendingIntent(R.id.dateTitle,link(c,id,dash?"dashboard":"plan"));
-        v.setOnClickPendingIntent(R.id.quickAdd,link(c,id,"add"));
-        v.setTextViewText(R.id.feedEmpty,lock?"Unlock Dawnstitch":"No plans yet\nTap + to start");
-        v.setOnClickPendingIntent(R.id.feedEmpty,link(c,id,lock?"plan":"add"));
+        if(habits)v.setViewVisibility(R.id.feedHeader,8);
+        if(list)v.setTextViewText(R.id.dateTitle,(lock?"Tasks":listName(c,id).isEmpty()?"All lists":listName(c,id))+"  ▾");
+        v.setOnClickPendingIntent(R.id.dateTitle,link(c,id,list?"lists":dash?"dashboard":"plan"));
+        v.setOnClickPendingIntent(R.id.quickAdd,link(c,id,list?"listAdd":"add"));
+        v.setTextViewText(R.id.feedEmpty,lock?"Unlock Dawnstitch":habits?"No habits today":list?"No pending tasks":"No plans yet\nTap + to start");
+        v.setOnClickPendingIntent(R.id.feedEmpty,link(c,id,lock||habits?"plan":list?"lists":"add"));
         if(lock){
             v.setViewVisibility(R.id.feed,8);
             v.setViewVisibility(R.id.feedEmpty,0);
             return v;
         }
-        Intent adapter=new Intent(c,FeedService.class).setData(Uri.parse("dawnstitch://"+(dash?"dashboard":"agenda")+"/"+id));
+        bind(c,id,v);
+        Intent adapter=new Intent(c,FeedService.class).setData(Uri.parse("dawnstitch://"+mode+"/"+id));
         v.setRemoteAdapter(R.id.feed,adapter);
         v.setEmptyView(R.id.feed,R.id.feedEmpty);
+        return v;
+    }
+    static void bind(Context c,int id,RemoteViews v){
         Intent click=new Intent(c,FeedAction.class).setAction("org.dawnstitch.FEED").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         int flags=PendingIntent.FLAG_UPDATE_CURRENT;
         if(Build.VERSION.SDK_INT>=31)flags|=PendingIntent.FLAG_MUTABLE;
         v.setPendingIntentTemplate(R.id.feed,PendingIntent.getActivity(c,id,click,flags));
-        return v;
+
     }
-    static void update(Context c,AppWidgetManager m,int id,boolean dash){
-        m.updateAppWidget(id,panel(c,id,dash));
-        m.notifyAppWidgetViewDataChanged(id,R.id.feed);
+    static String listName(Context c,int id){
+        try{return new JSONObject(Store.prefs(c).getString("dashboard"+id,"{}")).optString("list");}
+        catch(org.json.JSONException ex){return "";}
     }
-    @Override public RemoteViewsFactory onGetViewFactory(Intent intent){Rows rows=new Rows(getApplicationContext());if(intent.getData()!=null&&"dashboard".equals(intent.getData().getHost()))rows.dashboardId=Integer.parseInt(intent.getData().getLastPathSegment());return rows;}
+    @Override public RemoteViewsFactory onGetViewFactory(Intent intent){
+        Rows rows=new Rows(getApplicationContext());
+        Uri uri=intent.getData();
+        if(uri!=null){
+            rows.mode=uri.getHost();
+            rows.widgetId=Integer.parseInt(uri.getLastPathSegment());
+            if("Dashboard".equals(rows.mode))rows.dashboardId=rows.widgetId;
+        }
+        return rows;
+    }
+    static List<Entry> tasks(List<JSONObject> items,LocalDate today,String list,boolean overdueOnly){
+        List<Entry> out=new ArrayList<>();
+        for(JSONObject x:items){
+            if(!"task".equals(x.optString("kind"))||!list.isEmpty()&&!list.equals(x.optString("group")))continue;
+            boolean floating=x.optBoolean("undated"),once="once".equals(x.optString("repeat"));
+            if(overdueOnly&&floating)continue;
+            LocalDate first=LocalDate.parse(x.optString("start"));
+            LocalDate end=once||floating?first:(first.isAfter(today)?first:today).plusYears("yearly".equals(x.optString("repeat"))?8:1);
+            if(!x.optString("end").isEmpty()&&end.isAfter(LocalDate.parse(x.optString("end"))))end=LocalDate.parse(x.optString("end"));
+            for(LocalDate d=first;!d.isAfter(end);d=d.plusDays(1)){
+                if(overdueOnly&&!d.isBefore(today))break;
+                if(!floating&&!Store.due(x,d)||Store.done(x,d)||Store.log(x,d).optBoolean("skip"))continue;
+                Entry e=new Entry(d,x,Widgets.displayName(x),"item");
+                e.late=!floating&&d.isBefore(today);
+                e.subtitle=floating?x.optString("scope").isEmpty()?"No date":x.optString("scope")+" plan":d.format(DateTimeFormatter.ofPattern("EEE d MMM"));
+                out.add(e);
+                if(d.isAfter(today))break;
+            }
+        }
+        out.sort(Comparator.comparing((Entry e)->e.day).thenComparing(e->e.item.optString("time")));
+        return out;
+    }
 
     static final class Entry {
         final LocalDate day;
@@ -58,13 +96,7 @@ public final class FeedService extends RemoteViewsService {
     }
     static List<Entry> build(List<JSONObject> items,LocalDate today){
         List<Entry> result=new ArrayList<>();
-        int pending=0;
-        for(JSONObject x:items)if("task".equals(x.optString("kind"))){
-            for(int i=1;i<=30;i++){
-                LocalDate d=today.minusDays(i);
-                if(Store.due(x,d)&&!Store.done(x,d)&&!Store.log(x,d).optBoolean("skip"))pending++;
-            }
-        }
+        int pending=tasks(items,today,"",true).size();
         items.sort(Comparator.comparing(x->x.optString("time")));
         DateTimeFormatter heading=DateTimeFormatter.ofPattern("EEE, d MMM");
         for(int i=0;i<30;i++){
@@ -72,7 +104,7 @@ public final class FeedService extends RemoteViewsService {
             int before=result.size();
             boolean badge=i==0&&pending>0;
             for(JSONObject x:items){
-                if(!Store.due(x,d)||Store.log(x,d).optBoolean("skip"))continue;
+                if(Store.habit(x)&&!x.optBoolean("agendaVisible",true)||!Store.due(x,d)||Store.log(x,d).optBoolean("skip"))continue;
                 if(i>0&&result.size()==before)result.add(new Entry(d,null,d.format(heading),"plan"));
                 if(badge&&!x.optString("time").isEmpty()){
                     result.add(pendingRow(d,pending));badge=false;
@@ -95,12 +127,27 @@ public final class FeedService extends RemoteViewsService {
     }
     static final class Rows implements RemoteViewsFactory {
         final Context c;
-        int dashboardId=-1;
+        int dashboardId=-1,widgetId,first=1;String mode="Agenda";
         volatile List<Entry> entries=Collections.emptyList();
         Rows(Context context){c=context;}
         public void onCreate(){}
         public void onDestroy(){entries=Collections.emptyList();}
-        public void onDataSetChanged(){entries=Store.locked(c)?Collections.emptyList():dashboardId>=0?Dashboard.rows(c,dashboardId,LocalDate.now()):build(Store.items(Store.data(c)),LocalDate.now());}
+        public void onDataSetChanged(){
+            if(Store.locked(c)){entries=Collections.emptyList();return;}
+            LocalDate today=LocalDate.now();
+            JSONObject db=Store.data(c),prefs=db.optJSONObject("settings");
+            first=prefs==null?1:prefs.optInt("first",1);
+            List<JSONObject> items=Store.items(db);
+            if(dashboardId>=0)entries=Dashboard.rows(c,dashboardId,today);
+            else if("Agenda".equals(mode))entries=build(items,today);
+            else if("Lists".equals(mode))entries=tasks(items,today,listName(c,widgetId),false);
+            else{
+                List<Entry> rows=new ArrayList<>();
+                for(JSONObject x:items)if(Store.habit(x)&&Store.due(x,today)&&(!"Progress".equals(mode)||"measure".equals(x.optString("kind"))))
+                    rows.add(new Entry(today,x,Widgets.displayName(x),"habit"));
+                entries=rows;
+            }
+        }
         public int getCount(){return entries.size();}
         public int getViewTypeCount(){return 2;}
         public boolean hasStableIds(){return false;}
@@ -110,6 +157,7 @@ public final class FeedService extends RemoteViewsService {
             List<Entry> snapshot=entries;
             if(pos<0||pos>=snapshot.size()||Store.locked(c))return null;
             Entry e=snapshot.get(pos);
+            if(e.route.equals("habit"))return Widgets.habitRow(c,e,mode,first);
             if(e.route.equals("plan")||e.route.equals("fold")){
                 RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.feed_day);
                 v.setTextViewText(R.id.dayHeading,e.label);
@@ -122,7 +170,7 @@ public final class FeedService extends RemoteViewsService {
             boolean note=x!=null&&"note".equals(x.optString("kind"));
             boolean done=x!=null&&Store.done(x,e.day);
             boolean check=x!=null&&!note&&(!e.day.isAfter(LocalDate.now())||x.optBoolean("undated"));
-            int color=e.late?0xffae303f:x==null?0xff202136:Color.parseColor(x.optString("color"));
+            int color=e.late?0xffae303f:x==null?0xffae303f:Color.parseColor(x.optString("color"));
             if(done)color=Color.rgb(30+Color.red(color)/4,30+Color.green(color)/4,40+Color.blue(color)/4);
             int ink=Color.luminance(color)>.18?0xff101124:Color.WHITE;
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.feed_item);
