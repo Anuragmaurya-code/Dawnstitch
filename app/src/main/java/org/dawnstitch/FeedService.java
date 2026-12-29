@@ -129,7 +129,7 @@ public final class FeedService extends RemoteViewsService {
     }
     static final class Rows implements RemoteViewsFactory {
         final Context c;
-        int dashboardId=-1,widgetId,first=1;String mode="Agenda";
+        int dashboardId=-1,widgetId,first=1,height=120;String mode="Agenda";
         boolean compact;
         volatile List<Entry> entries=Collections.emptyList();
         Rows(Context context){c=context;}
@@ -137,7 +137,13 @@ public final class FeedService extends RemoteViewsService {
         public void onDestroy(){entries=Collections.emptyList();}
         public void onDataSetChanged(){
             if(Store.locked(c)){entries=Collections.emptyList();return;}
-            compact=narrow();
+            if(widgetId!=0){
+                android.os.Bundle options=AppWidgetManager.getInstance(c).getAppWidgetOptions(widgetId);
+                boolean portrait=c.getResources().getConfiguration().orientation!=android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+                compact=options.getInt(portrait?AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH:AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,200)<170;
+                height=options.getInt(portrait?AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT:AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,120);
+                if(height<=0)height=120;
+            }
             LocalDate today=LocalDate.now();
             JSONObject db=Store.data(c),prefs=db.optJSONObject("settings");
             first=prefs==null?1:prefs.optInt("first",1);
@@ -157,16 +163,11 @@ public final class FeedService extends RemoteViewsService {
         public boolean hasStableIds(){return false;}
         public long getItemId(int pos){return pos;}
         public RemoteViews getLoadingView(){return null;}
-        // Reserve the full title width in small launcher columns.
-        private boolean narrow(){
-            return widgetId!=0 && AppWidgetManager.getInstance(c).getAppWidgetOptions(widgetId)
-                .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,200)<170;
-        }
         public RemoteViews getViewAt(int pos){
             List<Entry> snapshot=entries;
             if(pos<0||pos>=snapshot.size()||Store.locked(c))return null;
             Entry e=snapshot.get(pos);
-            if(e.route.equals("habit"))return Widgets.habitRow(c,e,mode,first);
+            if(e.route.equals("habit"))return Widgets.habitRow(c,e,mode,first,height);
             if(e.route.equals("plan")||e.route.equals("fold")){
                 RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.feed_day);
                 v.setTextViewText(R.id.dayHeading,e.label);
@@ -188,7 +189,7 @@ public final class FeedService extends RemoteViewsService {
             // The list reads like a checklist. Only the agenda uses coloured blocks.
             int opacity=list&&!late?0:done?12:34;
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.feed_item);
-            v.setInt(R.id.shade,"setBackgroundColor",Color.argb(opacity,Color.red(color),Color.green(color),Color.blue(color)));
+            v.setInt(R.id.shade,"setColorFilter",Color.argb(opacity,Color.red(color),Color.green(color),Color.blue(color)));
             v.setViewVisibility(R.id.rowRule,list&&!late?0:8);
             v.setViewVisibility(R.id.feedRing,note||x==null?8:0);
             if(x!=null&&!note)v.setImageViewBitmap(R.id.feedRing,Widgets.control(color,done,true,false));
@@ -206,7 +207,7 @@ public final class FeedService extends RemoteViewsService {
             v.setInt(R.id.feedName,"setPaintFlags",Paint.ANTI_ALIAS_FLAG|(done?Paint.STRIKE_THRU_TEXT_FLAG:0));
             v.setViewVisibility(R.id.habitBar,e.progress<0?8:0);
             if(e.progress>=0)v.setProgressBar(R.id.habitBar,100,e.progress,false);
-            String when=time(c,x);
+            String when=x!=null&&x.optBoolean("undated")?"":time(c,x);
             if(!e.subtitle.isEmpty())when=e.subtitle+(when.isEmpty()?"":" · "+when);
             v.setTextViewText(R.id.feedTime,when);
             v.setViewVisibility(R.id.feedTime,when.isEmpty()?8:0);

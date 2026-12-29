@@ -1,4 +1,4 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="3dp">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="2dp">
 <LinearLayout android:id="@+id/tile" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginTop="0dp" android:background="@drawable/habit_tile" android:orientation="vertical" android:padding="7dp">
   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="42dp" android:gravity="center_vertical">
     <LinearLayout android:id="@+id/info" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="4dp">
@@ -10,7 +10,7 @@
       <TextView android:id="@+id/increment" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14sp" android:autoSizeMinTextSize="9sp" android:paddingHorizontal="4dp" android:gravity="center" android:textStyle="bold" android:maxLines="1"/>
     </FrameLayout>
   </LinearLayout>
-  <LinearLayout android:id="@+id/days" android:layout_marginTop="4dp" android:layout_width="match_parent" android:layout_height="46dp" android:orientation="horizontal" android:visibility="gone">
+  <LinearLayout android:id="@+id/days" android:layout_marginTop="1dp" android:layout_width="match_parent" android:layout_height="46dp" android:orientation="horizontal" android:visibility="gone">
 <LinearLayout android:id="@+id/cell0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:paddingHorizontal="1dp">
 <TextView android:id="@+id/dow0" android:layout_width="match_parent" android:layout_height="17dp" android:textSize="11sp" android:gravity="center" android:textColor="#bfbfbf"/>
 <FrameLayout android:layout_width="match_parent" android:layout_height="28dp">
@@ -54,6 +54,7 @@
 <TextView android:id="@+id/mark6" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="12sp" android:gravity="center" android:textStyle="bold" android:singleLine="true"/>
 </FrameLayout></LinearLayout>
 </LinearLayout>
+  <ImageView android:id="@+id/chartSmall" android:layout_width="match_parent" android:layout_height="45dp" android:scaleType="fitCenter" android:visibility="gone"/>
   <ImageView android:id="@+id/chart" android:layout_width="match_parent" android:layout_height="68dp" android:scaleType="fitCenter" android:visibility="gone"/>
 </LinearLayout>
 </FrameLayout>

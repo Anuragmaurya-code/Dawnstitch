@@ -25,6 +25,7 @@ public final class WidgetChecks extends Instrumentation {
         runOnMainSync(()->{
             FeedService.Rows factory=new FeedService.Rows(c);
             factory.mode=cls.getSimpleName();
+            factory.height=height;
             factory.onDataSetChanged();
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.schedule);
             v.setViewVisibility(R.id.feedHeader,View.GONE);
@@ -42,6 +43,8 @@ public final class WidgetChecks extends Instrumentation {
             if(panel.getHeight()!=root.getHeight()||panel.getWidth()!=root.getWidth())throw new AssertionError("Transparent launcher space");
             ListView content=root.findViewById(R.id.feed);
             if(content.getChildCount()==0||content.getHeight()<40*density)throw new AssertionError("Missing collection");
+            if((height==110||height==64)&&content.getChildAt(0).getBottom()>content.getHeight()+2)
+                throw new AssertionError(cls.getSimpleName()+" first row clipped at "+height+"dp ("+content.getChildAt(0).getBottom()+" vs "+content.getHeight()+")");
             if(height==110&&factory.getCount()>1&&!content.canScrollVertically(1))throw new AssertionError("Cannot scroll habits");
             android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(root.getWidth(),panel.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
             root.draw(new android.graphics.Canvas(image));
@@ -86,7 +89,7 @@ public final class WidgetChecks extends Instrumentation {
            !factory.entries.get(4).day.equals(today.plusDays(1)))throw new AssertionError("Wrong agenda dates or pending count");
         runOnMainSync(()->{
             RemoteViews panel=new RemoteViews(c.getPackageName(),R.layout.schedule);
-            panel.setTextViewText(R.id.dateTitle,"Tue 22");
+            panel.setTextViewText(R.id.dateTitle,today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d")));
             RemoteViews.RemoteCollectionItems.Builder data=new RemoteViews.RemoteCollectionItems.Builder();
             for(int i=0;i<20;i++)data.addItem(i,factory.getViewAt(i));
             panel.setRemoteAdapter(R.id.feed,data.build());
@@ -154,7 +157,7 @@ public final class WidgetChecks extends Instrumentation {
         Store.prefs(c).edit().remove("dashboard733").commit();
     }
     private void dashboardAndAlarms() throws Exception {
-        JSONObject task=item("Laundry","task").put("undated",true).put("repeat","once");
+        JSONObject task=item("Laundry","task").put("time","").put("undated",true).put("repeat","once");
         JSONObject timed=item("Study","task").put("alarm",true).put("interval",7).put("retries",2).put("repeat","once");
         JSONObject habit=item("Read","measure").put("icon","📖");
         JSONObject data=new JSONObject().put("settings",new JSONObject().put("first",1).put("snapshots",true))
@@ -172,7 +175,7 @@ public final class WidgetChecks extends Instrumentation {
             if(e.label.contains("Read")&&e.progress>=0)progress=true;
         }
         if(!late||!progress)throw new AssertionError("Dashboard missing undated task or habit bar");
-        capture(rows,"Today  ▾",280,380,"Dashboard.png");
+        capture(rows,"Today  ▾",280,458,"Dashboard.png");
         Store.prefs(c).edit().putBoolean("lock",true).commit();
         try{rows.onDataSetChanged();if(rows.getCount()!=0)throw new AssertionError("Locked dashboard leaked data");}
         finally{Store.prefs(c).edit().remove("lock").commit();}
@@ -227,6 +230,7 @@ public final class WidgetChecks extends Instrumentation {
             JSONObject data=new JSONObject().put("settings",new JSONObject().put("first",1))
                 .put("items",new JSONArray().put(item("Study 📚","build").put("icon","📚")).put(item("Reading","measure").put("icon","🌿").put("time","14:00")));
             Store.write(c,data.toString());
+            inflate(Widgets.Habits.class,265);
             inflate(Widgets.Habits.class,340);
             click(inside(root,R.id.action),0,today,1);
             LinearLayout days=(LinearLayout)inside(root,R.id.days);

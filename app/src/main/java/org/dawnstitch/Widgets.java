@@ -112,7 +112,7 @@ public class Widgets extends AppWidgetProvider {
     private static final int[] DOW={R.id.dow0,R.id.dow1,R.id.dow2,R.id.dow3,R.id.dow4,R.id.dow5,R.id.dow6};
     private static final int[] DOT={R.id.dot0,R.id.dot1,R.id.dot2,R.id.dot3,R.id.dot4,R.id.dot5,R.id.dot6};
     private static final int[] MARK={R.id.mark0,R.id.mark1,R.id.mark2,R.id.mark3,R.id.mark4,R.id.mark5,R.id.mark6};
-    static RemoteViews habitRow(Context c,FeedService.Entry e,String mode,int first){
+    static RemoteViews habitRow(Context c,FeedService.Entry e,String mode,int first,int height){
         LocalDate day=e.day,start=day.minusDays((day.getDayOfWeek().getValue()%7-first+7)%7);
         JSONObject x=e.item;
         boolean progress=mode.equals("Progress"),history=mode.equals("History");
@@ -120,6 +120,16 @@ public class Widgets extends AppWidgetProvider {
         int color=readable(Color.parseColor(x.optString("color")));
         boolean measure="measure".equals(kind),note="note".equals(kind),hit=Store.done(x,day);
         RemoteViews r=new RemoteViews(c.getPackageName(),R.layout.habit_entry);
+        // Keep a full first row visible on small launchers. A single-cell tile keeps
+        // the primary action, with daily history available by tapping the title.
+        boolean tiny=height<104,smallChart=history&&height<134;
+        int row=46+(tiny?0:history?(smallChart?45:68):47);
+        int available=height-12;
+        int perRow=available/Math.max(1,available/(row+5));
+        float density=c.getResources().getDisplayMetrics().density;
+        int pad=Math.round(Math.max(1,Math.min(15,(perRow-row)/2))*density);
+        int edge=Math.round(7*density);
+        r.setViewPadding(R.id.tile,edge,pad,edge,pad);
         String name=displayName(x);
         r.setTextViewText(R.id.label,x.optString("icon")+"  "+name);
         String summary=streak(x,day,start);
@@ -138,17 +148,20 @@ public class Widgets extends AppWidgetProvider {
         r.setTextColor(R.id.increment,hit?0xff101010:color);
 
         r.setOnClickFillInIntent(R.id.action,e.intent("tick"));
+        r.setViewVisibility(R.id.undo,measure?0:8);
         if(measure){
-            r.setViewVisibility(R.id.undo,0);
             r.setContentDescription(R.id.undo,"Subtract from "+x.optString("name"));
             r.setOnClickFillInIntent(R.id.undo,e.intent("subtract"));
         }
+        r.setViewVisibility(R.id.chart,history&&!tiny&&!smallChart?0:8);
+        r.setViewVisibility(R.id.chartSmall,history&&!tiny&&smallChart?0:8);
+        r.setViewVisibility(R.id.days,!history&&!tiny?0:8);
+        if(tiny)return r;
         if(history){
-            r.setViewVisibility(R.id.chart,0);
-            r.setImageViewBitmap(R.id.chart,grid(x,start,color));
-            r.setOnClickFillInIntent(R.id.chart,e.intent("item"));
+            int chart=smallChart?R.id.chartSmall:R.id.chart;
+            r.setImageViewBitmap(chart,grid(x,start,color));
+            r.setOnClickFillInIntent(chart,e.intent("item"));
         }else{
-            r.setViewVisibility(R.id.days,0);
             for(int i=0;i<7;i++){
                 LocalDate d=progress?start.plusDays(i):day.minusDays(6-i);
                 boolean ok=Store.done(x,d);
