@@ -1,75 +1,95 @@
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
 import java.io.File;
+import javax.imageio.ImageIO;
 
-/** Draw the four static Android launcher previews at build time. */
+/** Static fallback art for launcher pickers. Coordinates are in dp at 2x. */
 class Previews {
+    static final int BG=0x151f29, TILE=0x1d2935, WHITE=0xf4f7fb, SECONDARY=0xbac9d4,
+        MINT=0x89e3bf, BLUE=0x92c7ff, LILAC=0xc7acff, RED=0xff9699;
+    static BufferedImage image;
     static Graphics2D g;
-    static int white=0xfafafa,grey=0xbdbdbd,mint=0x7cd8a2,ink=0x171717;
+    static File out;
     static void box(int x,int y,int w,int h,int r,int c){
         g.setColor(new Color(c));g.fillRoundRect(x,y,w,h,r,r);
     }
-    static void label(String s,int x,int y,int size,int c){
-        g.setColor(new Color(c));g.setFont(new Font("SansSerif",Font.PLAIN,size));g.drawString(s,x,y);
+    static void label(String text,int x,int y,int size,int color,boolean bold){
+        g.setColor(new Color(color));g.setFont(new Font("SansSerif",bold?Font.BOLD:Font.PLAIN,size));g.drawString(text,x,y);
     }
-    static void check(int x,int y,int c){
-        box(x,y,34,34,13,c);
-        g.setColor(new Color(ink));g.setStroke(new BasicStroke(2));
-        g.drawLine(x+9,y+16,x+15,y+22);g.drawLine(x+15,y+22,x+25,y+12);
-    }
-    public static void main(String[] args) throws Exception{
-        File out=new File(args[0],"drawable-nodpi");out.mkdirs();
-        BufferedImage preview=new BufferedImage(360,640,BufferedImage.TYPE_INT_ARGB);
-        g=preview.createGraphics();g.scale(2,2);
+    static void begin(int w,int h){
+        image=new BufferedImage(w*2,h*2,BufferedImage.TYPE_INT_ARGB);
+        g=image.createGraphics();g.scale(2,2);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-        box(0,0,180,320,34,0x2b2c40);
-        label("Tue 22",14,28,15,white);box(137,8,30,30,30,0xbdc6ff);label("+",144,31,22,ink);
-        for(int i=0;i<2;i++){
-            int y=48+i*151;
-            if(i==1)label("Wed, 23 Dec",14,y-13,14,white);
-            box(9,y,162,30,18,0xacc4ff);label("○  Morning walk",19,y+20,13,ink);
-            box(9,y+34,162,30,18,0xbba6ef);label("○  Study",19,y+54,13,ink);
-            box(9,y+68,162,45,18,0x99dcbd);label("○  Reading",19,y+87,13,ink);
-            label("8:00 – 8:30 pm",35,y+103,11,ink);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        box(0,0,w,h,45,BG);
+    }
+    static void save(String name) throws Exception{
+        g.dispose();ImageIO.write(image,"png",new File(out,name+".png"));
+    }
+    static void check(int x,int y,int size,int color,boolean hit,boolean circle){
+        int radius=circle?size:12;
+        g.setStroke(new BasicStroke(1.6f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+        if(hit){
+            box(x,y,size,size,radius,color);g.setColor(new Color(BG));
+            g.drawLine(x+size/4,y+size/2,x+size*2/5,y+size*2/3);
+            g.drawLine(x+size*2/5,y+size*2/3,x+size*3/4,y+size/3);
+        }else{
+            g.setColor(new Color(color));g.drawRoundRect(x,y,size,size,radius,radius);
         }
-        g.dispose();ImageIO.write(preview,"png",new File(out,"schedule_preview.png"));
-        BufferedImage dash=new BufferedImage(600,560,BufferedImage.TYPE_INT_ARGB);
-        g=dash.createGraphics();g.scale(2,2);g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-        box(0,0,300,280,35,0x2b2c40);label("Today    2/4 done",18,27,15,white);
-        box(18,39,264,5,5,0x414455);box(18,39,132,5,5,mint);
-        label("Needs attention",18,69,13,white);box(14,79,272,36,16,0xae303f);label("○   Laundry",25,102,14,white);
-        label("Habits",18,141,13,white);box(14,151,272,50,16,mint);label("○   Read    3 / 7",25,172,14,ink);
-        box(24,182,243,5,5,0x63ae8e);box(24,182,104,5,5,ink);label("This week",18,225,13,white);
-        box(14,234,272,34,16,0xb4caff);label("○   Project review",25,255,14,ink);
-        g.dispose();ImageIO.write(dash,"png",new File(out,"dashboard_preview.png"));
-        String[] files={"habits",null,"progress","history"};
-        String[] heads={"All habits","","Habit progress","Habit card"};
-        String[] names={"Read","Go for a walk","Study","Wind down"};
-        int[] colors={mint,0x89baff,0xc8a3fc,0xffa982};
-        for(int type:new int[]{0,2,3}){
-            int height=new int[]{148,244,148,155}[type];
-            BufferedImage img=new BufferedImage(640,2*height,BufferedImage.TYPE_INT_ARGB);
-            g=img.createGraphics();g.scale(2,2);g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-            box(0,0,320,height,36,ink);{label(heads[type],16,24,14,mint);label("Next  ›",255,24,13,grey);}
-            int count=1;
-            for(int i=0;i<count;i++){
-                int c=colors[i],y=35+i*108;
-                box(9,y,302,type==3?114:100,18,0x242427);
-                label(names[i],20,y+21,15,white);
-                label(type==2?"Week total   84 pages":"Streak   "+(14-i*3)+" days",20,y+37,11,grey);
-                if(type==2){label("−",222,y+28,21,0xf78d81);label("+ 1",262,y+28,18,mint);}
-                else if(i!=1)check(263,y+6,c);else box(263,y+6,34,34,12,0x454547);
-                if(type==3)for(int d=0;d<147;d++)box(65+d/7*9,y+45+d%7*9,8,8,3,(d*13%17)<11?c:0x404043);
-                if(type==0||type==2)for(int d=0;d<7;d++){
-                    int x=20+d*40;
-                    label(new String[]{"M","Tu","W","Th","F","Sa","Su"}[d],x+9,y+60,10,grey);
-                    boolean hit=(d+i)%4!=0;
-                    box(x+3,y+65,26,26,12,hit?c:0x3e3e40);
-                    if(hit)label(type==2?""+(10+d*2):"✓",x+8,y+83,13,ink);
-                }
-            }
-            g.dispose();ImageIO.write(img,"png",new File(out,files[type]+".png"));
+    }
+    static void head(String title,int width){
+        label(title,16,31,15,WHITE,true);
+        box(width-46,9,32,32,32,MINT);
+        box(width-31,17,2,16,2,BG);box(width-38,24,16,2,2,BG);
+    }
+    static void task(String name,String time,int y,int width,int color,boolean list){
+        if(list)box(48,y+55,width-62,1,0,0x293744);
+        else box(8,y,width-16,54,26,color==RED?0x392e37:color==MINT?0x243940:0x283448);
+        check(19,y+18,17,color,false,true);
+        label(name,48,y+23,14,color==RED?RED:WHITE,false);
+        label(time,48,y+41,12,SECONDARY,false);
+    }
+    static void habit(int y,boolean history,boolean measure){
+        box(8,y,284,history?126:110,32,TILE);
+        label(history?"Morning walk":measure?"Read":"Stretch",20,y+24,15,WHITE,true);
+        label(measure?"Week   84 pages":"Streak  6 days",20,y+41,12,SECONDARY,false);
+        if(measure){
+            label("−",207,y+33,20,RED,false);box(239,y+9,40,36,14,0x334858);
+            label("+5",248,y+32,16,MINT,true);
+        }else check(242,y+9,35,MINT,true,false);
+        if(history){
+            for(int d=0;d<147;d++)box(46+d/7*10,y+51+d%7*10,8,8,3,(d*13%17)<10?MINT:0x31404e);
+            return;
         }
+        for(int i=0;i<7;i++){
+            int x=21+i*39;
+            label(new String[]{"Mon","Tue","Wed","Thu","Fri","Sat","Sun"}[i],x,y+65,11,SECONDARY,false);
+            boolean hit=i!=0&&(!measure||i<5);
+            if(measure){
+                box(x,y+72,25,25,12,hit?MINT:0x344759);label(hit?"18":"4",x+5,y+89,12,hit?BG:WHITE,false);
+            }else check(x,y+72,25,hit?MINT:0x425361,hit,false);
+        }
+    }
+    public static void main(String[] args)throws Exception{
+        out=new File(args[0],"drawable-nodpi");out.mkdirs();
+        begin(300,232);head("All lists  ▾",300);
+        task("Renew library card","Today",48,300,BLUE,true);
+        task("Plan the weekend","Tomorrow",105,300,MINT,true);
+        task("Design review","Fri, 8 Jan",162,300,LILAC,true);save("lists_preview");
+        begin(190,286);head("Tue 5",190);
+        task("Morning walk","7:00 – 7:30 am",51,190,MINT,false);
+        task("Reading","8:00 – 8:30 pm",112,190,BLUE,false);
+        label("Wed, 6 Jan",15,196,13,WHITE,true);
+        task("Study","9:00 – 9:30 am",213,190,LILAC,false);save("schedule_preview");
+        begin(300,306);head("Today  ▾",300);label("Today · 2/4 done",14,73,13,MINT,true);
+        box(14,86,272,5,5,0x394954);box(14,86,136,5,5,MINT);
+        label("Needs attention · 1",14,118,13,WHITE,true);
+        task("Laundry","Mon, 4 Jan",132,300,RED,false);
+        label("Habits · 1",14,215,13,WHITE,true);
+        task("Read","3 / 7 this week",229,300,MINT,false);
+        box(48,276,225,4,4,0x41515d);box(48,276,96,4,4,MINT);save("dashboard_preview");
+        begin(300,126);habit(8,false,false);save("habits");
+        begin(300,126);habit(8,false,true);save("progress");
+        begin(300,142);habit(8,true,false);save("history");
     }
 }

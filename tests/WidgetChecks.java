@@ -81,6 +81,7 @@ public final class WidgetChecks extends Instrumentation {
         Store.write(c,new JSONObject().put("settings",new JSONObject()).put("items",items).toString());
         FeedService.Rows factory=new FeedService.Rows(c);
         factory.onDataSetChanged();
+        factory.compact=true;
         if(factory.getCount()!=120||!factory.entries.get(1).label.equals("1 pending task")||
            !factory.entries.get(4).day.equals(today.plusDays(1)))throw new AssertionError("Wrong agenda dates or pending count");
         runOnMainSync(()->{
@@ -113,6 +114,45 @@ public final class WidgetChecks extends Instrumentation {
         try{factory.onDataSetChanged();if(factory.getCount()!=0)throw new AssertionError("Lock exposed plans");}
         finally{Store.prefs(c).edit().remove("lock").commit();}
     }
+    private void capture(FeedService.Rows rows,String title,int width,int height,String filename){
+        runOnMainSync(()->{
+            RemoteViews panel=new RemoteViews(c.getPackageName(),R.layout.schedule);
+            panel.setTextViewText(R.id.dateTitle,title);
+            RemoteViews.RemoteCollectionItems.Builder list=new RemoteViews.RemoteCollectionItems.Builder();
+            for(int i=0;i<rows.getCount();i++)list.addItem(i,rows.getViewAt(i));
+            panel.setRemoteAdapter(R.id.feed,list.build());
+            FeedService.bind(c,733,panel);
+            View view=root=panel.apply(c,new android.appwidget.AppWidgetHostView(c));
+            float dp=c.getResources().getDisplayMetrics().density;
+            view.measure(View.MeasureSpec.makeMeasureSpec((int)(width*dp),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec((int)(height*dp),View.MeasureSpec.EXACTLY));
+            view.layout(0,0,view.getMeasuredWidth(),view.getMeasuredHeight());
+            android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(view.getWidth(),view.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+            view.draw(new android.graphics.Canvas(image));
+            try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(c.getExternalFilesDir(null),filename))){
+                image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
+            }catch(Exception ex){throw new RuntimeException(ex);}
+        });
+    }
+    private void checkLists() throws Exception {
+        JSONObject data=new JSONObject().put("settings",new JSONObject());
+        JSONArray tasks=new JSONArray();
+        for(int i=0;i<8;i++)tasks.put(item("Outreach "+i,"task").put("name","Community outreach").put("group","Outreach")
+            .put("repeat","once").put("time","").put("start",today.plusDays(i-1).toString()).put("color","#90cbff"));
+        tasks.put(item("Outside","task"));
+        Store.write(c,data.put("items",tasks).toString());
+        Store.prefs(c).edit().putString("dashboard733",new JSONObject().put("list","Outreach").toString()).commit();
+        FeedService.Rows rows=new FeedService.Rows(c);
+        rows.mode="Lists";
+        rows.widgetId=733;
+        rows.onDataSetChanged();
+        if(rows.getCount()!=8||!rows.entries.get(0).late)throw new AssertionError("List filter or overdue state");
+        capture(rows,"Outreach  ▾",260,243,"Lists.png");
+        if(!root.findViewById(R.id.feed).canScrollVertically(1))throw new AssertionError("List not scrollable");
+        click(inside(root,R.id.checkItem),0,today.minusDays(1),1);
+        rows.onDataSetChanged();
+        if(rows.getCount()!=7)throw new AssertionError("List did not remove completed row");
+        Store.prefs(c).edit().remove("dashboard733").commit();
+    }
     private void dashboardAndAlarms() throws Exception {
         JSONObject task=item("Laundry","task").put("undated",true).put("repeat","once");
         JSONObject timed=item("Study","task").put("alarm",true).put("interval",7).put("retries",2).put("repeat","once");
@@ -132,22 +172,7 @@ public final class WidgetChecks extends Instrumentation {
             if(e.label.contains("Read")&&e.progress>=0)progress=true;
         }
         if(!late||!progress)throw new AssertionError("Dashboard missing undated task or habit bar");
-        runOnMainSync(()->{
-            RemoteViews panel=new RemoteViews(c.getPackageName(),R.layout.schedule);
-            panel.setTextViewText(R.id.dateTitle,"☰  Today");
-            RemoteViews.RemoteCollectionItems.Builder list=new RemoteViews.RemoteCollectionItems.Builder();
-            for(int i=0;i<rows.getCount();i++)list.addItem(i,rows.getViewAt(i));
-            panel.setRemoteAdapter(R.id.feed,list.build());
-            View view=panel.apply(c,new android.appwidget.AppWidgetHostView(c));
-            float dp=c.getResources().getDisplayMetrics().density;
-            view.measure(View.MeasureSpec.makeMeasureSpec((int)(280*dp),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec((int)(380*dp),View.MeasureSpec.EXACTLY));
-            view.layout(0,0,view.getMeasuredWidth(),view.getMeasuredHeight());
-            android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(view.getWidth(),view.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
-            view.draw(new android.graphics.Canvas(image));
-            try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(c.getExternalFilesDir(null),"Dashboard.png"))){
-                image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
-            }catch(Exception ex){throw new RuntimeException(ex);}
-        });
+        capture(rows,"Today  ▾",280,380,"Dashboard.png");
         Store.prefs(c).edit().putBoolean("lock",true).commit();
         try{rows.onDataSetChanged();if(rows.getCount()!=0)throw new AssertionError("Locked dashboard leaked data");}
         finally{Store.prefs(c).edit().remove("lock").commit();}
@@ -233,6 +258,7 @@ public final class WidgetChecks extends Instrumentation {
             ref.getJSONObject("logs").put(today.toString(),new JSONObject().put("skip",true));
             if(!Clock.weekly(data,today).isEmpty()||!FeedService.tasks(Store.items(data),today,"Home",false).isEmpty())throw new AssertionError("Skipped task still pending");
             checkFeed();
+            checkLists();
             dashboardAndAlarms();
             result.putString("stream","WIDGET_CHECKS_PASSED");
         }catch(Throwable error){

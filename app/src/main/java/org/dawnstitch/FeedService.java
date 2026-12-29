@@ -21,12 +21,12 @@ public final class FeedService extends RemoteViewsService {
         boolean dash=mode.equals("Dashboard"),list=mode.equals("Lists"),habits=!dash&&!list&&!mode.equals("Agenda");
         RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.schedule);
         boolean lock=Store.locked(c);
-        v.setTextViewText(R.id.dateTitle,(dash?"☰  ":"")+LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d")));
+        v.setTextViewText(R.id.dateTitle,dash?"Today  ▾":LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d")));
         if(habits)v.setViewVisibility(R.id.feedHeader,8);
         if(list)v.setTextViewText(R.id.dateTitle,(lock?"Tasks":listName(c,id).isEmpty()?"All lists":listName(c,id))+"  ▾");
         v.setOnClickPendingIntent(R.id.dateTitle,link(c,id,list?"lists":dash?"dashboard":"plan"));
         v.setOnClickPendingIntent(R.id.quickAdd,link(c,id,list?"listAdd":"add"));
-        v.setTextViewText(R.id.feedEmpty,lock?"Unlock Dawnstitch":habits?"No habits today":list?"No pending tasks":"No plans yet\nTap + to start");
+        v.setTextViewText(R.id.feedEmpty,lock?"Unlock Dawnstitch":habits?"No habits today":list?"All caught up":"Nothing scheduled");
         v.setOnClickPendingIntent(R.id.feedEmpty,link(c,id,lock||habits?"plan":list?"lists":"add"));
         if(lock){
             v.setViewVisibility(R.id.feed,8);
@@ -74,7 +74,9 @@ public final class FeedService extends RemoteViewsService {
                 if(!floating&&!Store.due(x,d)||Store.done(x,d)||Store.log(x,d).optBoolean("skip"))continue;
                 Entry e=new Entry(d,x,Widgets.displayName(x),"item");
                 e.late=!floating&&d.isBefore(today);
-                e.subtitle=floating?x.optString("scope").isEmpty()?"No date":x.optString("scope")+" plan":d.format(DateTimeFormatter.ofPattern("EEE d MMM"));
+                String date=d.equals(today)?"Today":d.equals(today.plusDays(1))?"Tomorrow":d.format(DateTimeFormatter.ofPattern(d.getYear()==today.getYear()?"EEE, d MMM":"d MMM yyyy"));
+                String scope=x.optString("scope");
+                e.subtitle=floating?(scope.isEmpty()?"No date":scope+" plan · "+date):(e.late?"Overdue · ":"")+date;
                 out.add(e);
                 if(d.isAfter(today))break;
             }
@@ -128,12 +130,14 @@ public final class FeedService extends RemoteViewsService {
     static final class Rows implements RemoteViewsFactory {
         final Context c;
         int dashboardId=-1,widgetId,first=1;String mode="Agenda";
+        boolean compact;
         volatile List<Entry> entries=Collections.emptyList();
         Rows(Context context){c=context;}
         public void onCreate(){}
         public void onDestroy(){entries=Collections.emptyList();}
         public void onDataSetChanged(){
             if(Store.locked(c)){entries=Collections.emptyList();return;}
+            compact=narrow();
             LocalDate today=LocalDate.now();
             JSONObject db=Store.data(c),prefs=db.optJSONObject("settings");
             first=prefs==null?1:prefs.optInt("first",1);
@@ -153,6 +157,11 @@ public final class FeedService extends RemoteViewsService {
         public boolean hasStableIds(){return false;}
         public long getItemId(int pos){return pos;}
         public RemoteViews getLoadingView(){return null;}
+        // Reserve the full title width in small launcher columns.
+        private boolean narrow(){
+            return widgetId!=0 && AppWidgetManager.getInstance(c).getAppWidgetOptions(widgetId)
+                .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,200)<170;
+        }
         public RemoteViews getViewAt(int pos){
             List<Entry> snapshot=entries;
             if(pos<0||pos>=snapshot.size()||Store.locked(c))return null;
@@ -161,6 +170,7 @@ public final class FeedService extends RemoteViewsService {
             if(e.route.equals("plan")||e.route.equals("fold")){
                 RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.feed_day);
                 v.setTextViewText(R.id.dayHeading,e.label);
+                v.setTextColor(R.id.dayHeading,e.progress>=0?0xff89e3bf:0xffcad7e1);
                 v.setViewVisibility(R.id.dayBar,e.progress<0?8:0);
                 if(e.progress>=0)v.setProgressBar(R.id.dayBar,100,e.progress,false);
                 v.setOnClickFillInIntent(R.id.dayHeading,e.intent(e.route));
@@ -170,13 +180,29 @@ public final class FeedService extends RemoteViewsService {
             boolean note=x!=null&&"note".equals(x.optString("kind"));
             boolean done=x!=null&&Store.done(x,e.day);
             boolean check=x!=null&&!note&&(!e.day.isAfter(LocalDate.now())||x.optBoolean("undated"));
-            int color=e.late?0xffae303f:x==null?0xffae303f:Color.parseColor(x.optString("color"));
-            if(done)color=Color.rgb(30+Color.red(color)/4,30+Color.green(color)/4,40+Color.blue(color)/4);
-            int ink=Color.luminance(color)>.18?0xff101124:Color.WHITE;
+            boolean list="Lists".equals(mode);
+            boolean late=e.late||x==null;
+            boolean measure=x!=null&&"measure".equals(x.optString("kind"));
+            int color=late?0xffff9699:Widgets.readable(Color.parseColor(x.optString("color")));
+            int ink=done?0xffa8b8c5:late?0xffffa9ab:0xfff4f7fb;
+            // The list reads like a checklist. Only the agenda uses coloured blocks.
+            int opacity=list&&!late?0:done?12:34;
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.feed_item);
-            v.setInt(R.id.shade,"setBackgroundColor",color);
-            v.setTextViewText(R.id.checkItem,x==null?"◷":note?x.optString("icon"):done?"✓":"measure".equals(x.optString("kind"))?"+":"○");
+            v.setInt(R.id.shade,"setBackgroundColor",Color.argb(opacity,Color.red(color),Color.green(color),Color.blue(color)));
+            v.setViewVisibility(R.id.rowRule,list&&!late?0:8);
+            v.setViewVisibility(R.id.feedRing,note||x==null?8:0);
+            if(x!=null&&!note)v.setImageViewBitmap(R.id.feedRing,Widgets.control(color,done,true,false));
+            v.setTextViewText(R.id.feedSymbol,x==null?"!":note?x.optString("icon"):measure&&!done?"+":"");
+            v.setTextColor(R.id.feedSymbol,color);
             v.setTextViewText(R.id.feedName,e.label);
+            v.setTextColor(R.id.feedName,ink);
+            v.setTextColor(R.id.feedTime,late?0xffffb0ae:0xffbac9d4);
+            if(compact){
+                v.setTextViewTextSize(R.id.feedName,android.util.TypedValue.COMPLEX_UNIT_SP,13);
+                v.setTextViewTextSize(R.id.feedTime,android.util.TypedValue.COMPLEX_UNIT_SP,11);
+                int pad=(int)(6*c.getResources().getDisplayMetrics().density);
+                v.setViewPadding(R.id.feedText,0,pad,pad/2,pad);
+            }
             v.setInt(R.id.feedName,"setPaintFlags",Paint.ANTI_ALIAS_FLAG|(done?Paint.STRIKE_THRU_TEXT_FLAG:0));
             v.setViewVisibility(R.id.habitBar,e.progress<0?8:0);
             if(e.progress>=0)v.setProgressBar(R.id.habitBar,100,e.progress,false);
@@ -184,7 +210,7 @@ public final class FeedService extends RemoteViewsService {
             if(!e.subtitle.isEmpty())when=e.subtitle+(when.isEmpty()?"":" · "+when);
             v.setTextViewText(R.id.feedTime,when);
             v.setViewVisibility(R.id.feedTime,when.isEmpty()?8:0);
-            for(int id:new int[]{R.id.checkItem,R.id.feedName,R.id.feedTime})v.setTextColor(id,ink);
+
             v.setContentDescription(R.id.checkItem,(check?("measure".equals(x.optString("kind"))?"Add to ":done?"Undo ":"Complete "):"Open ")+e.label);
             v.setOnClickFillInIntent(R.id.checkItem,e.intent(check?"tick":e.route));
             v.setOnClickFillInIntent(R.id.feedText,e.intent(e.route));

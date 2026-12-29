@@ -44,16 +44,21 @@ public class Widgets extends AppWidgetProvider {
         m.updateAppWidget(id,FeedService.panel(c,id,cls.getSimpleName()));
         m.notifyAppWidgetViewDataChanged(id,R.id.feed);
     }
+    static int readable(int color){
+        // Dark custom accents need enough contrast on the widget surface.
+        if(Color.luminance(color)>=0.32)return color;
+        return Color.rgb(150+Color.red(color)*105/255,150+Color.green(color)*105/255,150+Color.blue(color)*105/255);
+    }
     // Use a fixed-ratio bitmap for each state so hosts cannot stretch circles into bars.
     static Bitmap control(int color,boolean checked,boolean round,boolean number){
         Bitmap b=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(b);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-        float inset=round?19:6,r=round?30:21;
-        p.setColor(checked?color:round?0xff202025:0xff303136);
+        float inset=round?18:6,r=round?30:21;
+        p.setColor(checked?color:round?0x00000000:0xff253341);
         canvas.drawRoundRect(inset,inset,96-inset,96-inset,r,r,p);
         if(!checked){
-            p.setColor(round?color:0xff55575c);
+            p.setColor(round?color:0xff3b4c5c);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(round?5:3);
             canvas.drawRoundRect(inset,inset,96-inset,96-inset,r,r,p);
         }else if(!number){
@@ -78,7 +83,7 @@ public class Widgets extends AppWidgetProvider {
             LocalDate d=start.minusWeeks(20).plusDays(i);
             if(d.isAfter(LocalDate.now()))continue;
             int left=(i/7)*20,top=(i%7)*20;
-            p.setColor(Store.done(x,d)?color:Store.value(x,d)>0?(color&0xffffff)|0x88000000:0xff37383e);
+            p.setColor(Store.done(x,d)?color:Store.value(x,d)>0?(color&0xffffff)|0x88000000:0xff31404e);
             canvas.drawRoundRect(left+1,top+1,left+18,top+18,4,4,p);
         }
         return b;
@@ -112,12 +117,11 @@ public class Widgets extends AppWidgetProvider {
         JSONObject x=e.item;
         boolean progress=mode.equals("Progress"),history=mode.equals("History");
         String kind=x.optString("kind"),unit=x.optString("unit");
-        int color=Color.parseColor(x.optString("color"));
+        int color=readable(Color.parseColor(x.optString("color")));
         boolean measure="measure".equals(kind),note="note".equals(kind),hit=Store.done(x,day);
         RemoteViews r=new RemoteViews(c.getPackageName(),R.layout.habit_entry);
         String name=displayName(x);
         r.setTextViewText(R.id.label,x.optString("icon")+"  "+name);
-        r.setInt(R.id.tile,"setBackgroundColor",Color.TRANSPARENT);
         String summary=streak(x,day,start);
         if(measure){
             double total=0;
@@ -125,7 +129,7 @@ public class Widgets extends AppWidgetProvider {
             summary=progress?"Week   "+n(Math.round(total*1000)/1000.0)+" "+unit:n(Store.value(x,day))+" / "+n(x.optDouble("goal"))+" "+unit;
         }
         r.setTextViewText(R.id.sub,summary);
-        r.setTextColor(R.id.sub,color);
+        r.setTextColor(R.id.sub,0xffb9cbd8);
         r.setOnClickFillInIntent(R.id.info,e.intent("item"));
         r.setViewVisibility(R.id.action,note?8:0);
         r.setImageViewBitmap(R.id.button,control(color,hit,false,measure));
@@ -149,7 +153,7 @@ public class Widgets extends AppWidgetProvider {
                 LocalDate d=progress?start.plusDays(i):day.minusDays(6-i);
                 boolean ok=Store.done(x,d);
                 r.setTextViewText(DOW[i],d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT,Locale.getDefault()));
-                r.setTextColor(DOW[i],d.equals(day)?color:0xffbdbdbd);
+                r.setTextColor(DOW[i],d.equals(day)?color:0xffb9cbd8);
                 r.setTextViewText(MARK[i],measure?n(Store.value(x,d)):"");
                 r.setImageViewBitmap(DOT[i],control(color,ok,false,measure));
                 r.setTextColor(MARK[i],ok?0xff101010:Color.WHITE);
