@@ -8,9 +8,9 @@
 
 ## Try the preview
 
-[Download Dawnstitch 0.5.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.5.0-preview/Dawnstitch-0.5.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.5.0-preview)
+[Download Dawnstitch 0.6.0 for Android](https://github.com/Anuragmaurya-code/Dawnstitch/releases/download/v0.6.0-preview/Dawnstitch-0.6.0-preview.apk) · [Release notes and checksum](https://github.com/Anuragmaurya-code/Dawnstitch/releases/tag/v0.6.0-preview)
 
-**Moving from 0.4.1 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
+**Moving from 0.5.0 or earlier** — In the old app, go to Settings → Export backup (.json). Confirm the file exists outside the app before uninstalling. Install the new APK, then use the backup button in the header → Restore backup. Re-add widgets from your launcher. Re-enable device lock and select custom sounds on this phone.
 
 Android 9 or later with a current Android System WebView. This is a development preview. Back up locally before updating or uninstalling. Each automatic build uses a temporary development signing key. A different build may require uninstalling the previous copy first. Uninstalling deletes app data.
 
@@ -23,20 +23,24 @@ Android 9 or later with a current Android System WebView. This is a development 
 
 ## Plan a week or a year
 
-Open **Tasks → Planner** and choose Day, Week, Month, Quarter or Year. Use the arrows to move by one period. The star filters important tasks. Make a list for each project and choose Manual sort to reorder its tasks. Edit the List field to move an item.
+Open **Tasks → Planner**. Use the horizontal list tabs to switch projects and **+ New list** to create one. The period menu starts on **Day**. The three-dot menu contains sorting, starred tasks, history and import.
 
-- **Add task** opens a short form. Choose **No date** to leave something in your inbox. Use **Repeat, reminders and subtasks** for more options.
+- **Day** shows tasks scheduled for the selected date and undated inbox tasks. Choose **Across all dates** to review a list across plans.
+- **Week**, **Month**, **Quarter** and **Year** are separate reference lists. Use the arrows to move between periods. Tap **+** and choose any date inside the period. To put a reference task on your calendar, open it and select **Schedule**. This moves the task and keeps its details.
+- **Tasks → Pending** shows unfinished occurrences across all lists, including overdue, undated, reference and upcoming tasks. Repeating tasks show unresolved history and their next open date. Tap the red overdue count in Plan or the agenda widget to open Pending.
+- **Settings → Pin unfinished weekly plans every day** keeps a quiet ongoing notification for the current week's reference tasks. Allow notifications. It refreshes on changes and day rollover, opens the weekly plan and clears when the list is finished. Older unfinished tasks remain in Pending.
+- Use **More options** for repeat schedules, reminders, a colour wheel and subtasks.
 - Tap a task title in Plan, Tasks or a widget for details. Tap its circle to complete it. Open Completed to undo. **Won’t do** skips one occurrence and keeps it separate from completed work. Reopen it from Planner.
 - Use **Reschedule** on an occurrence to move it to another day. Editing the main recurring item changes its series.
 - Choose a colour from the circular picker or enter RGB or HEX. An AMOLED theme is available in Settings.
 
-<p align="center"><img src="docs/planner.png" width="31%" alt="Weekly planner and unscheduled tasks"> <img src="docs/wheel.png" width="31%" alt="Circular colour picker"> <img src="docs/Dashboard.png" width="31%" alt="Daily dashboard widget"></p>
+<p align="center"><img src="docs/planner.png" width="31%" alt="Weekly reference plan"> <img src="docs/wheel.png" width="31%" alt="Circular colour picker"> <img src="docs/Dashboard.png" width="31%" alt="Daily dashboard widget"></p>
 
 ### Daily dashboard
 
 Add **Dawnstitch · Daily dashboard** to your home screen. Tap the date to choose the task list, show or hide sections and move sections up. Each instance has its own settings. A task list filter applies to tasks. Habits remain visible across lists.
 
-- Red rows are undated or overdue. They remain open until completed or skipped. For recurring tasks, the widget looks back up to 365 days. Older dates remain available through Planner.
+- Red rows are undated or overdue. They remain open until completed or skipped. Reference items stay separate.
 - The top fraction counts today's tasks and habits plus undated tasks. Habit bars show weekly check-ins or today's measured progress.
 - Tap a circle to check in or the title to view details. Tap **Completed** to expand finished items for this week. Use **+** to add a task.
 
@@ -83,21 +87,25 @@ Long-press your home screen and choose **Widgets → Dawnstitch → Scrollable a
 - Tap **+** to create a task or the top date to open today's plan.
 - Tap a date heading to see that day. Tap a title for the task or habit details.
 - Tap today's circle to complete or undo a task or habit. For measured goals, **+** adds one step. Future rows open for review.
-- Tap **pending tasks** to review unfinished task occurrences from the previous 30 days.
+- Tap **pending tasks** to review unfinished task occurrences across all dates. Edit a habit and turn off **Show in calendar widget** to hide only that habit from the agenda.
 - Colours follow your Dawnstitch items. All-day entries come first, followed by timed blocks. No account or Google Calendar connection is needed.
+
+### Task list widget
+
+Choose **Dawnstitch → Task list**. Tap the heading to choose a list for this widget. Each copy has its own selection. Use **+** to add to that list. Completed and skipped items leave the widget.
 
 ### Check-ins from the launcher
 
 <p align="center"><img src="docs/History160.png" width="44%" alt="Habit history with square cells"></p>
-<p align="center"><img src="docs/Habits165.png" width="44%" alt="All habits and weekly check-ins"> <img src="docs/Progress110.png" width="44%" alt="Measured progress with step controls"></p>
+<p align="center"><img src="docs/Habits340.png" width="44%" alt="All habits and weekly check-ins"> <img src="docs/Progress110.png" width="44%" alt="Measured progress with step controls"></p>
 
-These Android emulator captures show the full widget panel. Rows share the available height. Long-press and resize to free launcher cells. In very short layouts the widget keeps the check-in control and hides the day strip or chart. Your launcher controls grid sizes and outer margins.
+Swipe vertically to move between habits. Resize the widget to display more rows at once.
 
 - **All habits** shows scheduled habits. Tap the large circle to check in today or tap one of the seven day tiles to update that date.
 - **Habit progress** shows a measured goal. Use plus and minus to change today's amount by your chosen step. Day tiles add one step to that day.
 - **Habit card** displays a 21-week activity grid and today's action.
 
-If there is more than one page, tap the page counter. On compact widgets, tap the habit name to cycle. Enabling device lock hides content and disables launcher check-ins.
+Tap the habit name for details. Enabling device lock hides content and disables launcher check-ins.
 
 ## What's inside
 
@@ -141,4 +149,3 @@ For browser interaction tests, install Python Playwright and Google Chrome and r
 ## License
 
 [GNU General Public License v3.0 only](LICENSE).
-
